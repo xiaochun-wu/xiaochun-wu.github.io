@@ -2196,7 +2196,7 @@ function newState(originId, talents, gender, tradeId){
     ver:3, origin:o.id, originName:o.name, talents:talents.map(t=>t.id),
     gender:gender||'m', trade:tr.id, tradeName:tr.n,
     spouse:null, kids:[],
-    rel:{}, chapter:0, rumor:null, rumorAdj:0, place:'west',
+    rel:{}, chapter:0, rumor:null, rumorAdj:0, place:'west', shopLv:1,
     age:START_AGE, turn:0, maxTurn:MAX_TURN,
     boost:0,
     money:o.st.money, fame:clamp(o.st.fame,0,100), stamina:clamp(o.st.stamina,0,100),
@@ -2339,6 +2339,7 @@ function hud(){
       <span class="age">${eraOf(S.age)} · ${S.age} 岁</span>
       <span class="money">地界<b>${placeOf(S.place).n}</b></span>
       <span class="money">银钱<b>${S.money} 两</b></span>
+      <span class="money">铺面<b>${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</b></span>
       ${S.boost?`<span class="money">规模<b>+${S.boost}</b></span>`:''}
       ${S.kids.length?`<span class="money">子女<b>${S.kids.length}</b></span>`:''}
     </div>
@@ -2659,6 +2660,7 @@ function choose(ev, i){
   applyEff(branch.eff);
   if(branch.flag) Object.assign(S.flag, branch.flag);
   if(branch.place) S.place = branch.place;
+  if(branch.shopLv) S.shopLv = Math.max(S.shopLv||1, branch.shopLv);
   // 人物关系：每个常驻人物一条独立好感线
   if(branch.rel){
     S.rel = S.rel || {};
@@ -2675,7 +2677,11 @@ function choose(ev, i){
 
   // 铺子流水：才学与人脉会变成日常营收（属性占比提高）
   const tr = TRADES.find(x=>x.id===S.trade) || TRADES[0];
-  const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6) + tr.inc + placeOf(S.place).inc;
+  // 街坊人情：左右邻铺处得好，客流会上来
+  const r = S.rel || {};
+  const nbBonus = ((r['左邻']||0) >= 4 ? 1 : 0) + ((r['右邻']||0) >= 4 ? 1 : 0);
+  const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
+               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 2 + nbBonus;
   S.money += income;
 
   // 时代压力：四境真正影响生意，而不是只当背景旁白
@@ -3551,6 +3557,79 @@ const PLACE_EVENTS = [
     ] }
 ];
 EVENTS.push(...PLACE_EVENTS);
+
+/* ======================= 铺面与街坊 ======================= */
+/* 铺面等级：一摊 → 一门面 → 三间 → 双铺。等级越高流水越厚，能接的事也越大。
+   街坊：左邻、右邻各有独立人情值，处得好客流+1，处不好会背地使坏。 */
+const SHOP_EVENTS = [
+  { id:'sh1', t:'摊子该有间房子了', ch:'商道', age:[19,36], cond:s=>(s.shopLv||1)===1,
+    text:'你的货摆在木板上，收摊要收进背篓里。下雨就得停，天冷就没人来。\n斜对面那间门面空出来了，房东要一百两押金。\n有人劝你：一间门面，等于把命钉在这儿了。',
+    choices:[
+      { label:'盘下来。摊子再大也是摊子', need:s=>s.money>=100,
+        eff:{ money:-100, fame:6, stamina:-4 }, shopLv:2, res:'头一回有屋檐。你在门口站了很久，看雨落在瓦上，落不到货上了。\n那天生意不算好，可你关门的时候，心里是踏实的。' },
+      { label:'再等等，钱得留着进货', eff:{ money:10, wit:3 }, res:'你把押金省下了，进了两批好货。\n那间门面后来给别人盘了，卖的是你的同类货。' },
+      { label:'跟房东谈，先付三成', check:{ stat:'network', dc:44 },
+        eff:{ money:-35, fame:4 }, shopLv:2, res:'房东想了半天，说：我看你是个能做久的。\n三成押金，月付租子。你当天就搬了。',
+        fail:{ eff:{ money:-20, wit:2 }, res:'房东摇头：没有一百两，别谈。\n你退回来，在摊子后面站了一会儿。' } }
+    ] },
+
+  { id:'sh2', t:'把隔壁也租下来', ch:'商道', age:[30,52], cond:s=>(s.shopLv||1)===2,
+    text:'隔壁那家做不下去了，走得比谁都快，货架都没拆。\n房东来问你：要不你一并租了？中间这道墙可以打通。\n三间门面，后头还带一个仓。',
+    choices:[
+      { label:'租。地方大了，才敢接大单', need:s=>s.money>=300,
+        eff:{ money:-300, fame:10, network:6 }, shopLv:3, res:'墙打通那天，灰尘扬了整条街。邻居都来看热闹。\n你在空荡荡的新堂里走了一圈，脚步声都比从前响。', boost:1 },
+      { label:'只租一半，先把仓拿下', eff:{ money:-140, wit:5 }, shopLv:2, res:'你要了后半截做仓，前半截留给别人。\n货有了地方堆，你的周转快了一倍。' },
+      { label:'不租。大了不好管', eff:{ money:20, wit:3 }, res:'房东把两间一起盘给了外地人。\n半年后，那条街上多了一家比你大的同类字号。' }
+    ] },
+
+  { id:'sh3', t:'对门也盘下来', ch:'商道', age:[40,66], cond:s=>(s.shopLv||1)===3,
+    text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
+    choices:[
+      { label:'盘。这条街我说了算', need:s=>s.money>=650,
+        eff:{ money:-650, fame:18, network:8 }, shopLv:4, res:'两扇门对开着，中间那条街成了你的过道。\n你在门口摆了张椅子，每天坐一会儿，看着人来人往。', boost:2 },
+      { label:'不盘。留个对门，逼自己别懒', eff:{ wit:8, fame:4 }, res:'你把价压了三年，那间房一直空着。\n有人问为什么，你说：我得看得见对面还有人。' },
+      { label:'盘下来，改成义仓或学馆', eff:{ money:-650, fame:22 }, shopLv:4, res:'你把对门改成了不收钱的学堂，请先生教街上的孩子。\n有人说你傻。你说：这条街得有点别的声。', flag:{ 街学:true } }
+    ] },
+
+  { id:'sb1', t:'左邻来借东西', ch:'', age:[18,64], once:false,
+    text:'左邻是做竹器的，姓陈，话不多。\n今天他站在门口，搓着手说想借二十两，说下月卖了货就还。\n他身后那间铺子里，坐着三个孩子。',
+    choices:[
+      { label:'借。街坊之间，不兴打借条', eff:{ money:-20, network:5 }, rel:{ 左邻:3 }, res:'他连声道谢，说了三遍"下月一定"。\n下月他真还了，还送来一张自己编的竹席。' },
+      { label:'借，但写个条子', eff:{ money:-20, network:3, wit:3 }, rel:{ 左邻:1 }, res:'他愣了一下，随即说：应该的。\n按了手印，走的时候比来时客气。' },
+      { label:'不借。我自己也紧', eff:{ wit:2 }, rel:{ 左邻:-2 }, res:'他点点头，说什么也没说，回自己铺子去了。\n那之后他见你，都隔着一丈远点头。' }
+    ] },
+
+  { id:'sb2', t:'右邻抢了你的客', ch:'', age:[20,62], once:false,
+    text:'你看见一个老客从右邻那家出来，手里提着一包东西。\n那包东西的包法，是你的手法。\n右邻的东家站在门口，看见你，笑了一下。',
+    choices:[
+      { label:'当街对质，把话说清', check:{ stat:'fame', dc:46 },
+        eff:{ fame:6, network:-4 }, rel:{ 右邻:-2 }, res:'你把包法一处一处指出来，围观的人越来越多。\n他脸红了，把价改了回来。这条街上从此没人敢抄你的样子。',
+        fail:{ eff:{ fame:-8, stamina:-4 }, rel:{ 右邻:-1 }, res:'他一口咬定是自己想的。你没能奈他何，倒落了个"心眼小"的名声。' } },
+      { label:'不打嘴仗，把货做得更好', eff:{ wit:6, money:-10 }, rel:{ 右邻:1 }, res:'你把货样换了新款，价没动。\n三个月后那个老客自己回来了，说：还是你的好。' },
+      { label:'悄悄给他使个坏', check:{ stat:'luck', dc:48 },
+        eff:{ money:40, fame:-6 }, rel:{ 右邻:-3 }, res:'你让人在他进的货里动了手脚。他赔了一笔。\n没人查出来。可这条街上，你说话的时候，别人眼神变了。',
+        fail:{ eff:{ fame:-14, money:-40 }, rel:{ 右邻:-4 }, res:'事情败了，闹到坊正那里。\n你在众人面前低了头，那一年生意冷了半年。' } }
+    ] },
+
+  { id:'sb3', t:'两家吵起来了', ch:'', age:[24,66], once:false,
+    text:'左邻和右邻打起来了。一个说你占了我的路，一个说你泼的水流到我门口。\n两个人揪着袖子，站在你铺子中间的街上。\n街坊们都看着——这条街上，你是最有面子的那家。',
+    choices:[
+      { label:'站出来评理，把线划清', check:{ stat:'fame', dc:44 },
+        eff:{ fame:8, network:6 }, rel:{ 左邻:2, 右邻:2 }, res:'你拿绳子在地上量了一遍，中线画出来，两人都没话了。\n后来这条街上再有争执，都来找你。',
+        fail:{ eff:{ fame:-4, stamina:-4 }, rel:{ 左邻:-1, 右邻:-1 }, res:'你评得不服两边，倒把火引到自己身上。\n两个人一起说你偏心。' } },
+      { label:'各给一点钱，把事平了', eff:{ money:-30, network:4 }, rel:{ 左邻:1, 右邻:1 }, res:'你掏了钱，两人都不好意思再吵。\n可他们心里知道：这事你没分清对错。' },
+      { label:'不管。让他们自己闹', eff:{ wit:3 }, rel:{ 左邻:-1, 右邻:-1 }, res:'你回屋算账去了。外面吵到天黑才散。\n街坊们后来提起这事，说你"精"。' }
+    ] },
+
+  { id:'sb4', t:'街面要修了', ch:'', age:[28,68], once:false,
+    text:'这条街的路烂了三年，下雨积一脚泥，推车进不来。\n坊正召集各家凑钱，说要铺一条石板路。\n凑钱的名单贴在墙上，各家出的数目都写着。',
+    choices:[
+      { label:'出大头，把整条街铺完', eff:{ money:-120, fame:14, network:8 }, rel:{ 左邻:2, 右邻:2 }, res:'石板铺了四十天。你这间铺子门口，铺得最平。\n此后推车的、挑担的，都愿意走这条街。', boost:1 },
+      { label:'按份子出，不多不少', eff:{ money:-30, fame:4 }, rel:{ 左邻:1, 右邻:1 }, res:'你出了该出的份。名单上你的名字排在中段。' },
+      { label:'不出。这路修好了，房东又要涨租', eff:{ money:10, fame:-6 }, rel:{ 左邻:-2, 右邻:-1 }, res:'你没出。名单上留了个空，人人都看得见。\n第二年房东果然涨了租，涨得比修路的钱还多。' }
+    ] }
+];
+EVENTS.push(...SHOP_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
