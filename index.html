@@ -2196,7 +2196,7 @@ function newState(originId, talents, gender, tradeId){
     ver:3, origin:o.id, originName:o.name, talents:talents.map(t=>t.id),
     gender:gender||'m', trade:tr.id, tradeName:tr.n,
     spouse:null, kids:[],
-    rel:{}, chapter:0, rumor:null, rumorAdj:0,
+    rel:{}, chapter:0, rumor:null, rumorAdj:0, place:'west',
     age:START_AGE, turn:0, maxTurn:MAX_TURN,
     boost:0,
     money:o.st.money, fame:clamp(o.st.fame,0,100), stamina:clamp(o.st.stamina,0,100),
@@ -2299,7 +2299,26 @@ const TRADES = [
   { id:'inn',   n:'茶酒楼', d:'人来人往，消息比银子更值钱。',       st:{ network:9, fame:3 },   inc:2, title:'酒楼' }
 ];
 
-/* 是否可选：自定义条件 + 支付能力 */
+/* 地界：决定客流、货路、能看到什么人和什么事 */
+const PLACES = [
+  { id:'west',   n:'西市',   tag:'起家',
+    d:'布行、绣坊、杂货挤在一条街上。租子便宜，人杂，什么都卖得动。', inc:0, unlock:null },
+  { id:'east',   n:'东市',   tag:'体面',
+    d:'官宦人家的宅子都在东边。货要精，价要高，脸面要干净。', inc:1,
+    unlock:s=>s.fame>=35 || s.money>=180 },
+  { id:'wharf',  n:'码头',   tag:'货路',
+    d:'船来船往。一天能见三种人：跑单帮的、押船的、躲债的。', inc:2,
+    unlock:s=>s.money>=120 || s.network>=30 },
+  { id:'county', n:'县前街', tag:'官面',
+    d:'衙门、茶楼、书铺都在这一条街上。消息比货值钱。', inc:1,
+    unlock:s=>s.fame>=45 || !!s.flag.官商 },
+  { id:'suburb', n:'城外',   tag:'地广',
+    d:'田、坟、义仓、破庙。人少路远，可地便宜，也没人管你。', inc:-1,
+    unlock:s=>s.age>=28 }
+];
+function placeOf(id){ return PLACES.find(p=>p.id===id) || PLACES[0]; }
+function openPlaces(){ return PLACES.filter(p=>!p.unlock || p.unlock(S)); }
+
 function canPick(c, s){
   if(c.need && !c.need(s)) return false;
   const cost = (c.eff && c.eff.money < 0) ? -c.eff.money : 0;
@@ -2318,6 +2337,7 @@ function hud(){
   return `<div class="hud">
     <div class="hud-top">
       <span class="age">${eraOf(S.age)} · ${S.age} 岁</span>
+      <span class="money">地界<b>${placeOf(S.place).n}</b></span>
       <span class="money">银钱<b>${S.money} 两</b></span>
       ${S.boost?`<span class="money">规模<b>+${S.boost}</b></span>`:''}
       ${S.kids.length?`<span class="money">子女<b>${S.kids.length}</b></span>`:''}
@@ -2542,6 +2562,7 @@ function nextTurn(){
 
 function eligible(e){
   if(e.once!==false && S.used.includes(e.id)) return false;
+  if(e.place && e.place !== (S.place||'west')) return false;
   if(e.age && (S.age<e.age[0] || S.age>e.age[1])) return false;
   if(e.cond && !e.cond(S)) return false;
   return true;
@@ -2637,6 +2658,7 @@ function choose(ev, i){
   }
   applyEff(branch.eff);
   if(branch.flag) Object.assign(S.flag, branch.flag);
+  if(branch.place) S.place = branch.place;
   // 人物关系：每个常驻人物一条独立好感线
   if(branch.rel){
     S.rel = S.rel || {};
@@ -2653,7 +2675,7 @@ function choose(ev, i){
 
   // 铺子流水：才学与人脉会变成日常营收（属性占比提高）
   const tr = TRADES.find(x=>x.id===S.trade) || TRADES[0];
-  const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6) + tr.inc;
+  const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6) + tr.inc + placeOf(S.place).inc;
   S.money += income;
 
   // 时代压力：四境真正影响生意，而不是只当背景旁白
@@ -3356,7 +3378,7 @@ const LUCK_EVENTS = [
       { label:'收下，但按价付一半给上家', eff:{ money:60, luck:6, network:8 }, res:'上家收了钱，笑说你这人实在。\n后来他成了你二十年的供货人。' }
     ] },
 
-  { id:'f03', t:'连着三件坏事', ch:'', age:[22,52], cond:s=>s.luck<=32,
+  { id:'f03', t:'连着三件坏事', ch:'', age:[22,52], cond:s=>s.luck<=42,
     text:'先是仓房漏雨，泡了两匹货；接着老客退了单；然后你出门踩空，摔了一跤。\n三天之内，三件事。\n你坐在门槛上，忽然觉得天在针对你。',
     choices:[
       { label:'关门三天，什么都不干', eff:{ money:-30, stamina:15, luck:10 }, res:'你把门关了，睡了很久，把院子扫了一遍，把账重抄了一遍。\n第四天开门，天晴了。你后来信一句话：人倒霉的时候，别硬做。', flag:{ 知止:true } },
@@ -3413,6 +3435,122 @@ const LUCK_EVENTS = [
     ] }
 ];
 EVENTS.push(...LUCK_EVENTS);
+
+/* ======================= 地界 · 迁移与专属事件 ======================= */
+/* 迁移也走事件，不额外做 UI：有五条循环事件，条件够了就能搬。
+   每个地界有自己的客流加成（西市 0 / 东市 +1 / 码头 +2 / 县前街 +1 / 城外 -1）。 */
+const PLACE_EVENTS = [
+  { id:'mv1', t:'搬到东市去', ch:'商道', age:[17,70], once:false,
+    cond:s=>s.place!=='east' && (s.fame>=35 || s.money>=180),
+    text:'东市有一间空铺，门脸比你现在这间气派两倍，租子也贵两倍。\n那边的客人不看价，看货，看脸面。\n房东说：我这条街上，不租给没名气的人。',
+    choices:[
+      { label:'搬。体面是能卖钱的', eff:{ money:-70, fame:6 }, place:'east', res:'搬过去头三个月，客人还没摸清你的底细，冷清得心慌。\n第四个月，一位府里的管事进来，只说了两个字：要好。' },
+      { label:'先不搬，等名气再厚些', eff:{ wit:3, money:5 }, res:'你把这话记在心里。房东送客时说：随时来。' }
+    ] },
+
+  { id:'mv2', t:'去码头盘个栈房', ch:'商道', age:[17,70], once:false,
+    cond:s=>s.place!=='wharf' && (s.money>=120 || s.network>=30),
+    text:'码头上有个栈房要转手，靠水，装卸方便。\n那边的规矩是：货到人到，人不认脸，只认船期。\n有老客劝你：码头的钱来得快，去得也快。',
+    choices:[
+      { label:'盘下来。货路就是命', eff:{ money:-60, network:6 }, place:'wharf', res:'你站在栈房门口，看着一条条船靠岸。\n那天你明白了一件事：钱不是卖出来的，是搬出来的。' },
+      { label:'不去。码头太杂', eff:{ money:10 }, res:'你留在原处。后来听说那间栈房被一个外帮的人盘了，三年就做成了半个码头。' }
+    ] },
+
+  { id:'mv3', t:'挪到县前街', ch:'商道', age:[20,70], once:false,
+    cond:s=>s.place!=='county' && (s.fame>=45 || !!s.flag.官商),
+    text:'县前街一间铺面空了。左边是茶馆，右边是书铺，斜对门就是衙门。\n在这里做生意，赚的不是散客的钱。\n担保人说：这条街上的门，一半朝街，一半朝衙门。',
+    choices:[
+      { label:'挪过去。官面比行情重要', eff:{ money:-90, network:8 }, place:'county', res:'搬过去第一个月，你什么生意也没做，只认了七个人。\n第二个月，那七个人里有两个来找你办事。' },
+      { label:'不挪。离衙门太近，不自在', eff:{ wit:3 }, res:'你谢了担保人。他说：这条街上，能不自在的人，才有出息。' }
+    ] },
+
+  { id:'mv4', t:'去城外置块地', ch:'商道', age:[24,70], once:false,
+    cond:s=>s.place!=='suburb' && s.age>=28,
+    text:'城外有块地，靠河，地价便宜得不像话。\n荒地、几间破屋、一口旧井，还有一座没人管的土地庙。\n牙人说：这地不值钱，值钱的是往后。',
+    choices:[
+      { label:'买下。地是死的，人是活的', eff:{ money:-80, stamina:-4 }, place:'suburb', res:'你把破屋修了三间，一口井淘干净。\n城里人开始来问：城外有没有便宜货。' },
+      { label:'不买。城外的生意做不起来', eff:{ money:8, wit:2 }, res:'你没买。三年后那块地上开了一间义仓，价钱翻了三倍。' }
+    ] },
+
+  { id:'mv5', t:'搬回西市', ch:'商道', age:[17,70], once:false,
+    cond:s=>s.place!=='west',
+    text:'你在外头绕了这些年，忽然想回西市看看。\n那条街还是老样子：卖豆腐的吆喝、修鞋的摊子、还有当年那间小铺。\n铺子现在租给一个年轻人，正在卸门板。',
+    choices:[
+      { label:'搬回去。这里才是我的根', eff:{ money:-20, fame:5, luck:6 }, place:'west', res:'你把门板一块一块卸下来，跟当年一样。\n街上有人认出你，喊了一声：回来啦。你应了一声。' },
+      { label:'站一会儿就走', eff:{ wit:4, luck:2 }, res:'你在街口站了很久，什么也没买，转身走了。' }
+    ] },
+
+  { id:'pe1', t:'府里的管事', ch:'商道', place:'east', age:[26,60],
+    text:'东市的好处是，来的客人多半不问价。\n坏处是，他们一旦觉得你"不够格"，就再也不会来第二次。\n今天来的是府里的管事，他摸着你的货，一句话没说。',
+    choices:[
+      { label:'报最高的价，把话说满', check:{ stat:'fame', dc:48 },
+        eff:{ money:180, fame:10 }, res:'他挑了三样，付了钱，说：下个月还要。\n你知道这次赌对了——在东市，没底气才要报低价。',
+        fail:{ eff:{ money:-30, fame:-8 }, res:'他把货放下，笑了笑：这个价，你撑不住。\n他走后，你在后堂坐了很久。' } },
+      { label:'老实报价，说清出处', eff:{ money:60, fame:6, wit:3 }, res:'他听完，点了点头：你这个人，可以长期做。\n往后三年，府里的采买都从你这儿过。', flag:{ 府里客:true } },
+      { label:'推说货不够，让他去别家', eff:{ fame:4, wit:5 }, res:'他挑眉看了你一眼，走了。\n半年后他又来，第一句话是：现在够了吗。' }
+    ] },
+
+  { id:'pe2', t:'宅门里的规矩', ch:'商道', place:'east', age:[28,62],
+    text:'给东市的大宅送货，要过三道门：角门、二门、内院。\n每一道门都要给赏钱，给少了下人会刁难，给多了主人会忌讳。\n伙计问你：给多少？',
+    choices:[
+      { label:'按规矩给，一文不多', eff:{ money:-10, network:4 }, res:'三道门都过得顺。伙计说：东家，你懂这个。' },
+      { label:'多给角门那个，让他传话', eff:{ money:-25, network:9, fame:3 }, res:'那下人成了你的耳报神。\n往后府里要什么、不要什么，你总比别家早三天知道。', flag:{ 内线:true } },
+      { label:'一文不给。货好就行', eff:{ money:5, network:-8, fame:-4 }, res:'货在角门外晾了半个时辰，才有人来收。\n下回再来，门房说：东家不在。' }
+    ] },
+
+  { id:'pe3', t:'船期', ch:'商道', place:'wharf', age:[22,60],
+    text:'码头上最要紧的不是价，是船期。\n船早到一天，货就能早一天出手；船晚到三天，一路上就全是你的亏空。\n今早有人告诉你：南边那条船，要晚半个月。',
+    choices:[
+      { label:'立刻改水路，走陆路补一批', eff:{ money:-50, wit:6, stamina:-6 }, res:'陆路贵，可你把客人的货全顶上了。\n那年冬天,几个老客改了口，不叫东家，叫"靠谱"。' },
+      { label:'按兵不动，等船来', check:{ stat:'luck', dc:45 },
+        eff:{ money:90, wit:3 }, res:'船第八天就到了。你什么都没做，还赚了。\n码头上有人说：这人命好。',
+        fail:{ eff:{ money:-90, fame:-6 }, res:'船晚了二十天。客人的单子全砸在你手上。\n你赔了钱，也赔了脸。' } },
+      { label:'把消息卖给同行', eff:{ money:40, network:-6 }, res:'你把消息卖了四十两，转手就走了。\n那家后来亏了一大笔，见你时就绕道走。' }
+    ] },
+
+  { id:'pe4', t:'脚夫的头', ch:'商道', place:'wharf', age:[24,62],
+    text:'码头上的脚夫有自己的头，姓雷，一条腿不太利索。\n他来找你，说想给你专做卸货，价钱比市面低两成。\n条件是：以后码头上的活，只给他的人做。',
+    choices:[
+      { label:'答应。码头上的事，得有人', eff:{ money:-10, network:10, wit:3 }, rel:{ 雷头:2 }, res:'他带来的二十几个人，干活极快，从不顺手拿东西。\n后来码头出事，是他的人先把你的货护住了。', flag:{ 雷头人:true } },
+      { label:'答应，但要他签个字', check:{ stat:'wit', dc:46 },
+        eff:{ money:-5, network:8 }, res:'他按了手印，笑着说：从没人为这点事让我画押。\n一年后有人来抢活，他把那张纸拍在桌上。',
+        fail:{ eff:{ network:-8, fame:-3 }, res:'他脸沉了：信不过我，就别找我。\n从此你卸货要比别家多排两天队。' } },
+      { label:'不答应。谁能干就用谁', eff:{ money:15, network:-10 }, res:'你用了更便宜的人，省了不少钱。\n那个冬天，你的货在码头上丢过两次。' }
+    ] },
+
+  { id:'pe5', t:'衙门口的掮客', ch:'商道', place:'county', age:[24,64],
+    text:'县前街的茶馆里坐着一种人，什么都不做，什么都办得到。\n有人给你引荐，姓吴，穿灰袍，说话很轻。\n他说：你这样的字号，迟早要有一件事，只有我能替你办。',
+    choices:[
+      { label:'先结交，不谈事', eff:{ money:-40, network:10, wit:3 }, rel:{ 吴掮客:2 }, res:'你请他喝了半年茶，什么也没求。\n第七个月他主动开口：有个消息，值钱。', flag:{ 掮客:true } },
+      { label:'直接问价：办事多少', eff:{ money:-60, network:6 }, rel:{ 吴掮客:1 }, res:'他报了个数，不低。你付了。\n事办成了，很干净，一句多余的话都没有。' },
+      { label:'不结交。这种人沾上就脱不了', eff:{ wit:4, network:-4 }, res:'你客客气气送走了他。\n后来你遇到一桩麻烦事，想了很久，还是想起了这个人——可那时他已经在府城了。' }
+    ] },
+
+  { id:'pe6', t:'书铺里的旧志', ch:'', place:'county', age:[26,66],
+    text:'斜对面书铺的老板翻出一本旧县志，说：这里头有你这条街。\n书里写着三十年前，这条街上最大的字号叫什么、怎么倒的。\n老板说：看这个的人不多，看了心里不舒服的人不少。',
+    choices:[
+      { label:'买下来，从头读到尾', eff:{ money:-20, wit:9, luck:5 }, res:'你读到一段：某字号三代经营，第四代一夜散尽。\n你在那一页上折了个角。往后每年你都会翻开看一次。', flag:{ 读志:true } },
+      { label:'只看自己这条街那几页', eff:{ wit:5, money:-8 }, res:'你记住了三个名字。其中两个，你在商场上后来又遇到了。' },
+      { label:'不买。过去的账没用', eff:{ money:5 }, res:'老板把书收回去，放进最里头那格。' }
+    ] },
+
+  { id:'pe7', t:'城外的义仓', ch:'', place:'suburb', age:[26,68],
+    text:'城外那座破义仓，屋顶漏了一半，仓底还压着十几年前的陈谷，已经结了块。\n里正说：谁肯修，这仓就归谁管三年。\n修仓要两百两，可这仓一修好，方圆十里的粮都要从这儿过。',
+    choices:[
+      { label:'修。这一片往后我说了算', eff:{ money:-200, fame:14, network:8 }, res:'修了半年，青砖铺地，三进仓房。\n丰年收粮，荒年放粮，十里八乡的人都知道这块地方是谁的。', flag:{ 义仓:true }, boost:2 },
+      { label:'只修一半，先探探风声', eff:{ money:-80, fame:6 }, res:'你把漏雨的屋顶换了，别的地方没动。\n里正说：你这个人，稳。' },
+      { label:'不修。义仓是官府的事', eff:{ money:10, wit:2 }, res:'你没接。第二年荒年，官府强征了各家的粮，你也被抽了三成。' }
+    ] },
+
+  { id:'pe8', t:'破庙的和尚', ch:'', place:'suburb', age:[28,70],
+    text:'城外那座土地庙里住着个和尚，不收香火，也不讲经。\n他每天做的事是：扫院子、种菜、给人指路。\n你路过时，他抬头看了你一眼：你脸上有事，进来坐坐？',
+    choices:[
+      { label:'进去，坐到天黑', eff:{ stamina:8, luck:10, wit:3 }, res:'他什么也没问，只给你倒了一碗水。\n你在院里坐到天黑，一句话没说。走的时候心里松了一块。', flag:{ 静坐:true } },
+      { label:'捐点钱，修一修庙', eff:{ money:-30, luck:8, fame:3 }, res:'和尚收下钱，只说了两个字：多谢。\n第二个月你路过，庙门口的台阶换了新石。' },
+      { label:'摆摆手，走了', eff:{ stamina:3 }, res:'你走的时候，听见他在后面扫地。' }
+    ] }
+];
+EVENTS.push(...PLACE_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
