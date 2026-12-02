@@ -115,10 +115,10 @@
 
   /* ------- HUD ------- */
   .hud{border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:11px}
-  .hud-top{display:flex;align-items:baseline;gap:18px;font-size:12px;color:var(--dim);margin-bottom:9px}
+  .hud-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;font-size:12px;color:var(--dim);margin-bottom:9px;padding-right:66px}
   .hud-top .age{color:var(--gold);font-size:13px;letter-spacing:2px}
   .hud-top .money b{color:var(--ink);font-weight:normal;font-size:13px;margin-left:3px}
-  .hud-stats{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.5px}
+  .hud-stats{font-size:11.5px;color:var(--dim);white-space:normal;line-height:1.9;letter-spacing:.5px;padding-right:8px}
   .hud-stats .v{color:var(--ink);font-size:12px;margin:0 9px 0 3px}
   .st{white-space:nowrap}
   .bar i{display:block;height:100%;background:var(--gold);transition:width .45s}
@@ -128,7 +128,7 @@
   .scene{flex:1;display:flex;flex-direction:column}
   .scene h2{font-size:20.5px;font-weight:normal;letter-spacing:3px;margin:0 0 15px}
   .body{font-size:15px;line-height:2.15;color:#cec5b3;letter-spacing:.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:24px;min-height:80px}
-  .choices{margin-top:auto}
+  .choices{margin-top:34px;margin-bottom:6px}
   .choices::before{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,var(--line) 25%,var(--line) 75%,transparent);margin:26px 0 4px}
   .delta{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 18px;font-size:12px}
   .amb{font-size:12.5px;color:#8d8477;line-height:1.95;letter-spacing:.4px;padding:2px 0 2px 11px;
@@ -169,7 +169,7 @@
     align-items:center;justify-content:center;padding:16px;overflow:auto}
   #modal canvas{width:100%;max-width:340px;border:1px solid var(--line);display:block}
 
-  .mute{position:fixed;right:14px;top:12px;z-index:50;min-width:44px;height:30px;padding:0 10px;border-radius:15px;
+  .mute{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:50;min-width:44px;height:30px;padding:0 10px;border-radius:15px;
     border:1px solid rgba(201,162,39,.35);background:rgba(24,21,17,.92);color:var(--gold);font-size:12px;
     letter-spacing:1px;cursor:pointer;line-height:28px}
   .mute:hover{border-color:var(--gold);color:#f0d98a}
@@ -2092,6 +2092,21 @@ ACHIEVEMENTS.push(...ACH_NEW);
 const ACH_BONUS_PER = 4, ACH_BONUS_CAP = 240;
 function achBonus(){ return Math.min(ACH_BONUS_CAP, loadArr(K_ACH).length * ACH_BONUS_PER); }
 /* 成就展示：按分类分组，旧的 58 条归入「旧册」，不影响已解锁记录 */
+/* 图鉴条目：默认只铺 18 格，已解锁的优先，剩下的折成「+N」，免得满屏问号 */
+function gridHTML(arr, got, tipKey){
+  const on = arr.filter(x=>got.includes(x.id));
+  const off = arr.filter(x=>!got.includes(x.id));
+  const cap = 18;
+  const list = on.length >= cap ? on : on.concat(off.slice(0, cap - on.length));
+  let html = list.map(x=>{
+    const has = got.includes(x.id);
+    return `<span class="it ${has?'got':''}" title="${x[tipKey]||''}">${has?x.n:'？'}</span>`;
+  }).join('');
+  const rest = arr.length - list.length;
+  if(rest > 0) html += `<span class="it" style="opacity:.45" title="还有 ${rest} 项未解锁">＋${rest}</span>`;
+  return html;
+}
+
 function achGrid(got){
   const groups = {};
   ACHIEVEMENTS.forEach(a=>{
@@ -2101,10 +2116,7 @@ function achGrid(got){
   return Object.keys(groups).map(k=>{
     const arr = groups[k];
     const done = arr.filter(a=>got.includes(a.id)).length;
-    const items = arr.map(a=>{
-      const on = got.includes(a.id);
-      return `<span class="it ${on?'got':''}" title="${a.d}">${on ? a.n : '？'}</span>`;
-    }).join('');
+    const items = gridHTML(arr, got, 'd');
     return `<div class="t" style="margin-top:12px"><span>${k}</span><span>${done} / ${arr.length}</span></div><div class="list">${items}</div>`;
   }).join('');
 }
@@ -2508,7 +2520,7 @@ function renderCodex(){
     const arr = byRank[r], done = arr.filter(e=>got.includes(e.id)).length;
     return `<div class="t" style="margin-top:14px"><span>${rankName[r]||r}</span><span>${done} / ${arr.length}</span></div>`
       + bar(done, arr.length)
-      + `<div class="list">${arr.map(e=>`<span class="it ${got.includes(e.id)?'got':''}" title="${e.epi}">${got.includes(e.id)?e.n:'？'}</span>`).join('')}</div>`;
+      + `<div class="list">${gridHTML(arr, got, 'epi')}</div>`;
   }).join('');
 
   const cats = {};
@@ -2517,7 +2529,7 @@ function renderCodex(){
     const arr = cats[k], done = arr.filter(a=>ach.includes(a.id)).length;
     return `<div class="t" style="margin-top:14px"><span>${k}</span><span>${done} / ${arr.length}</span></div>`
       + bar(done, arr.length)
-      + `<div class="list">${arr.map(a=>`<span class="it ${ach.includes(a.id)?'got':''}" title="${a.d}">${ach.includes(a.id)?a.n:'？'}</span>`).join('')}</div>`;
+      + `<div class="list">${gridHTML(arr, ach, 'd')}</div>`;
   }).join('');
 
   app.innerHTML = `
