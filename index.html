@@ -2081,6 +2081,9 @@ const ACH_NEW = [
   { id:'a76', n:'天眷',         cat:'气运', d:'走到「天眷」结局', c:s=>s.endingId==='fated' },
   { id:'a77', n:'积善余庆',     cat:'气运', d:'走到「积善余庆」结局', c:s=>s.endingId==='karmic' },
   { id:'a78', n:'败而不倒',     cat:'气运', d:'银钱为负仍走到最后', c:s=>s.money<0 && s.turn>=MAX_TURN },
+  { id:'a81', n:'心愿得偿',   cat:'主线', d:'立下的心愿在活着时达成了', c:s=>!!s.goalDone },
+  { id:'a82', n:'不悔',       cat:'主线', d:'走完一生，心愿达成且未破产', c:s=>!!s.goalDone && s.money>=0 && s.turn>=MAX_TURN },
+  { id:'a83', n:'背着一身债', cat:'气运', d:'两次周转都用完了还走到最后', c:s=>(s.debtUsed||0)>=2 && s.turn>=MAX_TURN },
   { id:'a79', n:'字号有传人',   cat:'主线', d:'把字号传给下一代', c:s=>!!s.flag.承业 },
   { id:'a80', n:'守一座桥',     cat:'功德', d:'族学或义仓立起来', c:s=>!!(s.flag.族学开 || s.flag.义仓) }
 ];
@@ -2412,6 +2415,35 @@ function staffTop(){ // 能力最高的那一位，用于挖人、举荐类事�
   return (S.staff||[]).slice().sort((a,b)=>b.ab-a.ab)[0] || null;
 }
 
+/* ======================= 人生目标（自选主线） ======================= */
+/* 主线八章是「命」，这里给玩家一条「愿」：自己挑一件想做的事，
+   达成了有奖励，也算一种结局依据。 */
+const GOALS = [
+  { id:'guild',  n:'坐上会首',   d:'成为这条街行会的会首',
+    done:s=>!!s.flag.会首,        rw:{ fame:12, network:8 } },
+  { id:'heir',   n:'字号传下去', d:'把孩子养成接业的人，或把印交出去',
+    done:s=>!!(s.flag.有承业子 || s.flag.承业 || s.flag.交印), rw:{ fame:10, luck:8 } },
+  { id:'bridge', n:'修一座桥',   d:'出钱在城外修一座石桥',
+    done:s=>!!s.flag.修桥,        rw:{ fame:16, luck:10 } },
+  { id:'rich',   n:'攒够八百两', d:'这一辈子，账上过八百两',
+    done:s=>s.money>=800,         rw:{ fame:8, wit:6 } },
+  { id:'school', n:'办一所学',   d:'族学、街学、女学，办起来一所',
+    done:s=>!!(s.flag.族学开 || s.flag.街学 || s.flag.女学), rw:{ fame:14, wit:8 } }
+];
+function goalOf(id){ return GOALS.find(g=>g.id===id); }
+
+/* ======================= 负债缓冲 ======================= */
+/* 商人欠债是常态，不该一碰就死。两次周转机会，第三次才认输。 */
+function debtRelief(){
+  const used = S.debtUsed || 0;
+  if(used >= 2) return false;
+  S.debtUsed = used + 1;
+  S.money += (used === 0 ? 180 : 120);
+  S.fame = clamp(S.fame - 3, 0, 100);
+  S.history.push({ age:S.age, t:'举债周转', c: used === 0 ? '向姻亲借了一笔' : '把铺面押了出去' });
+  return true;
+}
+
 /* 是否可选：自定义条件 + 支付能力 */
 const PLACES = [
   { id:'west',   n:'西市',   tag:'起家',
@@ -2454,6 +2486,7 @@ function hud(){
       <span class="money">银钱<b>${S.money} 两</b></span>
       <span class="money">铺面<b>${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</b></span>
       <span class="money">人手<b>${(S.staff||[]).length}/${staffCap()}</b></span>
+      ${S.goal ? `<span class="money">心愿<b style="color:${S.goalDone?'#8fbf87':'#e8c877'}">${(goalOf(S.goal)||{}).n||''}${S.goalDone?' ✓':''}</b></span>` : ''}
       ${S.boost?`<span class="money">规模<b>+${S.boost}</b></span>`:''}
       ${S.kids.length?`<span class="money">子女<b>${S.kids.length}</b></span>`:''}
     </div>
@@ -2666,7 +2699,7 @@ function rollRumor(){
 
 function nextTurn(){
   if(S.stamina<=0) return doEnding('dead');
-  if(S.money<-110) return doEnding('broke');
+  if(S.money<-110 && !debtRelief()) return doEnding('broke');
   if(S.turn>=S.maxTurn) return doEnding();
   rollRumor();
 
@@ -2694,7 +2727,7 @@ function pickEvent(){
   if(chapter.length) return pick(chapter);
   // 要事：铺面、人事这类系统事件必须能被看见，否则整套系统等于没做
   const urgent = pool.filter(e=>e.ch==='要事');
-  if(urgent.length && Math.random() < 0.8) return pick(urgent);
+  if(urgent.length && Math.random() < 0.45) return pick(urgent);
   // 人生节点（婚嫁/晚年）与支线（flag 回收）优先，让前面埋的伏笔有机会兑现
   const story = pool.filter(e=>e.once!==false && (e.ch==='支线' || e.ch==='婚嫁' || e.ch==='晚年'));
   // 主线与要事已经在上面单独处理，这里必须排除，否则会被重复计入主池
@@ -2804,6 +2837,16 @@ function choose(ev, i){
   if(branch.hire) hireStaff(branch.hire);
   // 子女去向：定了就不再改，后面的事件与结局都会认这个标记
   if(branch.trait && S.kids && S.kids[0]) S.kids[0].t = branch.trait;
+  if(branch.goal) S.goal = branch.goal;
+  // 心愿达成：只算一次，达成即给奖励并记入年表
+  if(S.goal && !S.goalDone){
+    const g = goalOf(S.goal);
+    if(g && g.done(S)){
+      S.goalDone = true;
+      for(const k in g.rw){ if(k==='money') S.money += g.rw[k]; else S[k] = clamp(S[k] + g.rw[k], 0, 100); }
+      S.history.push({ age:S.age, t:'心愿达成', c:g.n });
+    }
+  }
   // 名声三分：市井口碑 / 官面评价 / 行会地位，各走各的路
   if(branch.mz){
     S.mz = S.mz || { 市:0, 官:0, 行:0 };
@@ -2933,7 +2976,7 @@ function renderResult(c, branch, before, recovered, checked, income){
   document.getElementById('go').onclick = ()=>{
     sfx.page();
     if(S.stamina<=0) return doEnding('dead');
-    if(S.money<-110) return doEnding('broke');
+    if(S.money<-110 && !debtRelief()) return doEnding('broke');
     if(S.turn>=S.maxTurn) return doEnding();
     nextTurn();
   };
@@ -3615,7 +3658,7 @@ EVENTS.push(...LUCK_EVENTS);
 /* 迁移也走事件，不额外做 UI：有五条循环事件，条件够了就能搬。
    每个地界有自己的客流加成（西市 0 / 东市 +1 / 码头 +2 / 县前街 +1 / 城外 -1）。 */
 const PLACE_EVENTS = [
-  { id:'mv1', t:'搬到东市去', ch:'商道', age:[17,70], once:false,
+  { id:'mv1', t:'搬到东市去', ch:'要事', age:[17,74], once:false, cd:12,
     cond:s=>s.place!=='east' && (s.fame>=35 || s.money>=180),
     text:'东市有一间空铺，门脸比你现在这间气派两倍，租子也贵两倍。\n那边的客人不看价，看货，看脸面。\n房东说：我这条街上，不租给没名气的人。',
     choices:[
@@ -3623,7 +3666,7 @@ const PLACE_EVENTS = [
       { label:'先不搬，等名气再厚些', eff:{ wit:3, money:5 }, res:'你把这话记在心里。房东送客时说：随时来。' }
     ] },
 
-  { id:'mv2', t:'去码头盘个栈房', ch:'商道', age:[17,70], once:false,
+  { id:'mv2', t:'去码头盘个栈房', ch:'要事', age:[17,74], once:false, cd:12,
     cond:s=>s.place!=='wharf' && (s.money>=120 || s.network>=30),
     text:'码头上有个栈房要转手，靠水，装卸方便。\n那边的规矩是：货到人到，人不认脸，只认船期。\n有老客劝你：码头的钱来得快，去得也快。',
     choices:[
@@ -3631,7 +3674,7 @@ const PLACE_EVENTS = [
       { label:'不去。码头太杂', eff:{ money:10 }, res:'你留在原处。后来听说那间栈房被一个外帮的人盘了，三年就做成了半个码头。' }
     ] },
 
-  { id:'mv3', t:'挪到县前街', ch:'商道', age:[20,70], once:false,
+  { id:'mv3', t:'挪到县前街', ch:'要事', age:[20,74], once:false, cd:12,
     cond:s=>s.place!=='county' && (s.fame>=45 || !!s.flag.官商),
     text:'县前街一间铺面空了。左边是茶馆，右边是书铺，斜对门就是衙门。\n在这里做生意，赚的不是散客的钱。\n担保人说：这条街上的门，一半朝街，一半朝衙门。',
     choices:[
@@ -3639,7 +3682,7 @@ const PLACE_EVENTS = [
       { label:'不挪。离衙门太近，不自在', eff:{ wit:3 }, res:'你谢了担保人。他说：这条街上，能不自在的人，才有出息。' }
     ] },
 
-  { id:'mv4', t:'去城外置块地', ch:'商道', age:[24,70], once:false,
+  { id:'mv4', t:'去城外置块地', ch:'要事', age:[24,74], once:false, cd:12,
     cond:s=>s.place!=='suburb' && s.age>=28,
     text:'城外有块地，靠河，地价便宜得不像话。\n荒地、几间破屋、一口旧井，还有一座没人管的土地庙。\n牙人说：这地不值钱，值钱的是往后。',
     choices:[
@@ -3647,7 +3690,7 @@ const PLACE_EVENTS = [
       { label:'不买。城外的生意做不起来', eff:{ money:8, wit:2 }, res:'你没买。三年后那块地上开了一间义仓，价钱翻了三倍。' }
     ] },
 
-  { id:'mv5', t:'搬回西市', ch:'商道', age:[17,70], once:false,
+  { id:'mv5', t:'搬回西市', ch:'要事', age:[17,74], once:false, cd:12,
     cond:s=>s.place!=='west',
     text:'你在外头绕了这些年，忽然想回西市看看。\n那条街还是老样子：卖豆腐的吆喝、修鞋的摊子、还有当年那间小铺。\n铺子现在租给一个年轻人，正在卸门板。',
     choices:[
@@ -3754,7 +3797,7 @@ const SHOP_EVENTS = [
   { id:'sh3', t:'对门也盘下来', ch:'要事', age:[36,74], once:false, cd:15, cond:s=>(s.shopLv||1)===3,
     text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
     choices:[
-      { label:'盘。这条街我说了算', need:s=>s.money>=380,
+      { label:'盘。这条街我说了算', need:s=>s.money>=300,
         eff:{ money:-650, fame:18, network:8 }, shopLv:4, res:'两扇门对开着，中间那条街成了你的过道。\n你在门口摆了张椅子，每天坐一会儿，看着人来人往。', boost:2 },
       { label:'不盘。留个对门，逼自己别懒', eff:{ wit:8, fame:4 }, res:'你把价压了三年，那间房一直空着。\n有人问为什么，你说：我得看得见对面还有人。' },
       { label:'盘下来，改成义仓或学馆', eff:{ money:-650, fame:22 }, shopLv:4, res:'你把对门改成了不收钱的学堂，请先生教街上的孩子。\n有人说你傻。你说：这条街得有点别的声。', flag:{ 街学:true } }
@@ -4086,6 +4129,25 @@ const HOME_EVENTS = [
     ] }
 ];
 EVENTS.push(...HOME_EVENTS);
+
+/* ======================= 立愿（自选人生目标） ======================= */
+const GOAL_EVENTS = [
+  { id:'g01', t:'立个愿', ch:'要事', age:[23,44], once:false, cd:4, cond:s=>!s.goal,
+    text:'夜里睡不着，你坐在院里，忽然想：这一辈子到底要做什么。\n不是为了吃饭，不是为了还债——是那种做成了，能跟自己交代一句的事。\n天快亮了，你在心里挑了一件。',
+    choices:[
+      { label:'坐上会首，这条街的规矩我来定', goal:'guild',
+        eff:{ wit:3, network:2 }, res:'你把这句话写在纸上，压到柜台玻璃底下。\n此后每次算账，都看得见那几个字。' },
+      { label:'攒够八百两，这辈子不用看人脸色', goal:'rich',
+        eff:{ wit:2, money:5 }, res:'你没跟自己说大话，只定了个数。\n数就在那儿，像一根线绷着。' },
+      { label:'修一座桥，让别人记着我的名字', goal:'bridge',
+        eff:{ fame:3 }, res:'你想起城西那条河，涨水时要绕三里地。\n桥修起来，走的人多，记得的人就多。' },
+      { label:'把字号传下去，比我自己做大更要紧', goal:'heir',
+        eff:{ wit:3 }, res:'你想的不是这辈子，是往后几辈。\n这个念头一生出来，你做事的手就稳了一些。' },
+      { label:'办一所学，让穷孩子也能识字算账', goal:'school',
+        eff:{ fame:2, wit:2 }, res:'你自己认字认得晚，知道那种滋味。\n话没说出口，心里已经应下了。' }
+    ] }
+];
+EVENTS.push(...GOAL_EVENTS);
 
 /* 统一兜底：凡是「所有选项都要钱/要条件」的事件，自动补一个不花钱的出口。
    否则玩家钱不够时会四个按钮全灰，卡在那里点不动。 */
