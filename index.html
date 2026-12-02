@@ -2771,6 +2771,8 @@ function choose(ev, i){
   if(branch.place) S.place = branch.place;
   if(branch.shopLv) S.shopLv = Math.max(S.shopLv||1, branch.shopLv);
   if(branch.hire) hireStaff(branch.hire);
+  // 子女去向：定了就不再改，后面的事件与结局都会认这个标记
+  if(branch.trait && S.kids && S.kids[0]) S.kids[0].t = branch.trait;
   // 名声三分：市井口碑 / 官面评价 / 行会地位，各走各的路
   if(branch.mz){
     S.mz = S.mz || { 市:0, 官:0, 行:0 };
@@ -3912,6 +3914,53 @@ const PARTNER_EVENTS = [
     ] }
 ];
 EVENTS.push(...PARTNER_EVENTS);
+
+/* ======================= 子女 · 个人线 ======================= */
+/* 每个孩子有自己的去向：承业、读书、行商、游手。
+   这个标记会被后面的事件、结局、第二世继承全部认。 */
+const KID_EVENTS = [
+  { id:'ct1', t:'谁像我', ch:'支线', age:[34,54], cond:s=>s.kids.length>=1,
+    text:s=>'三个孩子在院里，一个在算你昨夜的账，一个在跟人客套，一个蹲在墙角看蚂蚁。\n你站在门口看了很久。\n'+s.kids[0].n+'抬头问你：爹（娘），我以后要做什么？',
+    choices:[
+      { label:'跟着我学做生意', eff:{ wit:4, money:-10 }, trait:'承业', res:'他每天跟着你起早，先学扫地，再学看货。\n第七天他把一匹次绸挑了出来，你心里动了一下。', flag:{ 有承业子:true } },
+      { label:'送去读书，别再吃这行的苦', eff:{ money:-80, wit:6, fame:5 }, trait:'读书', res:'先生说他资质中等，但坐得住。\n你把束脩交了三年，回家路上想着：读书人不必看人脸色。', flag:{ 有读书子:true } },
+      { label:'让他自己选，选什么都行', eff:{ luck:6, wit:3 }, trait:'待定', res:'他想了很久，说：我先看看。\n你笑了，说：好，你先看看。' }
+    ] },
+
+  { id:'ct2', t:'他要出门', ch:'支线', age:[40,62], cond:s=>s.kids.length>=1,
+    text:s=>s.kids[0].n+'把包袱放在桌上，说想出去闯两年。\n他说得很快，怕自己改主意。\n你看见包袱里塞着你早年那本翻烂的账册。',
+    choices:[
+      { label:'给他本钱，让他试试', eff:{ money:-120, network:6, luck:4 }, trait:'行商', res:'他去了府城，头半年一封信都没有。\n第七个月，寄回来二十两银子，还有一张纸上写着：爹（娘），这行真难。', flag:{ 子行商:true } },
+      { label:'让他去读书，考场也是一条路', need:s=>s.money>=60,
+        eff:{ money:-90, wit:6, fame:8 }, trait:'读书', res:'他读了三年，第一次下场就落了榜。\n回来那天他在门口站了很久才进来，你什么也没问，只给他添了饭。', flag:{ 有读书子:true } },
+      { label:'不许走。铺子需要人', eff:{ stamina:4, wit:2 }, trait:'承业', res:'他把包袱解开，一件一件放回去。\n那天晚上他在院里坐到很晚。此后他做事很稳，只是话更少了。', flag:{ 有承业子:true } }
+    ] },
+
+  { id:'ct3', t:'他要改招牌', ch:'支线', age:[50,68], cond:s=>s.kids.length>=1 && (!!s.flag.立匾 || !!s.houseName),
+    text:'孩子跟你说想换招牌，说旧名字太土，跟不上现在的行情。\n他说得有理有据，账都算给你看了：换了新名，年轻客人能多三成。\n可那块匾，是你一块一块看着刻出来的。',
+    choices:[
+      { label:'换。字号是活的，不是碑', eff:{ money:-40, fame:8, network:6 }, res:'新匾挂上去那天，老客站在门口看了半天。\n有人摇头走了，也有人进来说：这名字好听。', trait:'承业', flag:{ 换匾:true } },
+      { label:'不换。这块匾上有我的名字', eff:{ fame:6, wit:2 }, res:'他没再提。\n后来他自己开了分号，招牌上用的是新名字。' },
+      { label:'折中：老匾留着，新名加在后头', eff:{ money:-20, fame:10, wit:5 }, res:'一块匾上写了两个名字，一老一新。\n有人说怪，可这条街上的人，一眼就认得这是谁家。', flag:{ 双名匾:true } }
+    ] },
+
+  { id:'ct4', t:'兄弟争产', ch:'支线', age:[54,70], cond:s=>s.kids.length>=2,
+    text:'两个孩子在堂上吵起来了。\n一个说你偏心，把好铺面给了另一个；一个说这些年守在铺子里的是他。\n你坐在中间，忽然想起当年族里分产，你也是这么坐着的。',
+    choices:[
+      { label:'按出的力分，不按长幼', eff:{ money:-20, wit:8, fame:6 }, res:'你把账摊开，一条一条念。\n分完，输的那个站起来说：我不服，但我认。' },
+      { label:'平分，谁也不多一分', eff:{ money:-40, network:4 }, res:'两人都没话说，也都心里不痛快。\n此后逢年过节，他们还是来，只是坐得远。' },
+      { label:'不分。我还在一天，就不许分', eff:{ fame:4, wit:2, network:-6 }, res:'你把话说死了。堂上静下来。\n他们各自回房，门关得很轻。' }
+    ] },
+
+  { id:'ct5', t:'孩子替你撑场面', ch:'支线', age:[58,74], cond:s=>s.kids.length>=1,
+    text:s=>'有人在铺子里闹事，说你家的货有问题。\n你刚要开口，'+s.kids[0].n+'先站了出来。\n他说话的样子，跟你年轻时一模一样——不客气，但句句在理。',
+    choices:[
+      { label:'退到后面，让他去办', eff:{ fame:10, wit:4, stamina:6 }, res:'你退到柜台后面，看着他一条一条把人堵回去。\n那天你忽然觉得，自己可以少操一点心了。', flag:{ 子撑门面:true } },
+      { label:'上前帮他一把，把话说得更硬', eff:{ fame:8, stamina:-4, network:4 }, res:'父子（母女）两个一前一后，把话堵死了。\n围观的人散的时候，有人小声说：这一家，还能撑二十年。' },
+      { label:'当场赔钱平事，别闹大', eff:{ money:-50, fame:-4 }, res:'你把钱赔了，事也平了。\n孩子回头看你，眼神里有些东西，你没看懂，也没问。' }
+    ] }
+];
+EVENTS.push(...KID_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
