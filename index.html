@@ -1946,7 +1946,7 @@ const ENDINGS = [
     cond:s=>!!(s.flag.修桥 || s.flag.族学开) && s.luck>=80 && s.money>=320,
     txt:'你走的那天，来送的人里有几个你叫不出名字。\n有个中年人跪在灵前说：三十年前那碗粥，我一直记着。\n账上的银子分给了孩子们，可你这一生最值钱的东西，没写在账上。\n后来有人在城外的义仓边上立了块小碑，字不大，风一吹就看不清了。' },
   { id:'alone', rank:'乙', n:'一人成城', epi:'没嫁人，也没输给谁',
-    cond:s=>!s.flag.已婚 && !s.flag.赘婿 && s.fame>=50 && s.money>=120,
+    cond:s=>!s.flag.已婚 && !s.flag.赘婿 && s.fame>=68 && s.money>=200,
     txt:'一辈子没进过谁家的门，没改过自己的姓。\n有人说你可惜，你笑笑不接话。\n铺子的匾上刻着你的名字。那块匾比任何一块牌位都硬。' },
   { id:'dead', rank:'终', n:'药石无医', epi:'你把命，押在了账本上',
       cond:s=>s.stamina<=0,
@@ -2483,7 +2483,7 @@ const RANKS = [
 function rankOf(s){
   const lv = s.shopLv || 1;
   if(s.flag && (s.flag.皇商候选 || s.flag.宫造) && (s.money||0) >= 400) return 6;
-  if(s.flag && s.flag.会首) return 5;
+  if(s.flag && s.flag.会首 && (s.money||0) >= 150) return 5;
   if(lv >= 4) return 4;
   if(lv >= 3) return 3;
   if(lv >= 2) return 2;
@@ -2560,8 +2560,7 @@ function hud(){
       <span class="age">${eraOf(S.age)} · ${S.age} 岁</span>
       <span class="money">地界<b>${placeOf(S.place).n}</b></span>
       <span class="money">银钱<b>${S.money} 两</b></span>
-      <span class="money">商籍<b style="color:#e8c877">${(rankInfo(S)||{}).n||'摊贩'}</b></span>
-      <span class="money">铺面<b>${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</b></span>
+      <span class="money">商籍<b style="color:#e8c877">${(rankInfo(S)||{}).n||'摊贩'}</b><em style="font-style:normal;color:var(--faint);font-size:11px"> · ${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</em></span>
       <span class="money" id="staffBtn" style="cursor:pointer;border-bottom:1px dashed rgba(201,162,39,.45)">人手<b>${(S.staff||[]).length}/${staffCap()}</b></span>
       ${S.jobName ? `<span class="money">契约<b style="color:#c98a6a">${S.jobName} · 剩 ${Math.max(0,(S.jobDue||0)-S.turn)} 回合</b></span>` : ''}
       ${S.goal ? `<span class="money">心愿<b style="color:${S.goalDone?'#8fbf87':'#e8c877'}">${(goalOf(S.goal)||{}).n||''}${S.goalDone?' ✓':''}</b></span>` : ''}
@@ -2913,12 +2912,23 @@ function eligible(e){
 function pickEvent(){
   const pool = EVENTS.filter(eligible);
   if(!pool.length) return null;
+  // 契约到期：进行中的生意必须按时推进，不能靠抽签
+  if(S.jobName && S.jobDue !== undefined && S.turn >= S.jobDue){
+    const ids = JOB_STAGES[S.jobName] || [];
+    const nx = pool.find(e=>ids.includes(e.id));
+    if(nx) return nx;
+  }
   // 主线章节最高优先：只要够年龄、没走过，就先推主线，保证有骨架
   const chapter = pool.filter(e=>e.ch==='主线');
   if(chapter.length) return pick(chapter);
   // 要事：铺面、人事这类系统事件必须能被看见，否则整套系统等于没做
   const urgent = pool.filter(e=>e.ch==='要事');
   if(urgent.length && Math.random() < 0.45) return pick(urgent);
+  // 成了家的人：孩子这条线不该靠撞，给它单开一路
+  if((S.flag.已婚 || S.flag.赘婿) && (S.kids||[]).length < 2){
+    const kidPool = pool.filter(e=>e.id==='w03' || e.id==='w14');
+    if(kidPool.length && Math.random() < 0.5) return pick(kidPool);
+  }
   // 人生节点（婚嫁/晚年）与支线（flag 回收）优先，让前面埋的伏笔有机会兑现
   const story = pool.filter(e=>e.once!==false && (e.ch==='支线' || e.ch==='婚嫁' || e.ch==='晚年'));
   // 主线与要事已经在上面单独处理，这里必须排除，否则会被重复计入主池
@@ -3035,6 +3045,8 @@ function choose(ev, i){
   if(branch.trait && S.kids && S.kids[0]) S.kids[0].t = branch.trait;
   if(branch.goal) S.goal = branch.goal;
   // 契约：due 是「几回合后到期」，q 是这次的货色好坏
+  if(branch.job) S.jobName = branch.job;
+  if(branch.clearJob){ S.jobName = null; S.jobDue = null; }
   if(branch.due !== undefined) S.jobDue = S.turn + branch.due;
   if(branch.q !== undefined) S.jobQ = branch.q;
   // 商籍晋升：等第变了就记一笔
@@ -3072,7 +3084,7 @@ function choose(ev, i){
     S.luck = clamp(S.luck + (S.luck > 50 ? -1 : 1), 0, 100);
   }
   // 名声封顶：盛极而衰。到了 95 以上每回合掉 1 点，免得人人满分、结局条件形同虚设
-  if(S.fame >= 95) S.fame = clamp(S.fame - 1, 0, 100);
+  if(S.fame >= 90) S.fame = clamp(S.fame - 1, 0, 100);
   // 人事考核：每四回合一次，能力涨、心情动、够格就升职
   if(S.turn % 4 === 0) staffDrill();
 
@@ -3995,8 +4007,8 @@ const SHOP_EVENTS = [
   { id:'sh2', t:'把隔壁也租下来', ch:'要事', age:[28,70], once:false, cd:14, cond:s=>(s.shopLv||1)===2,
     text:'隔壁那家做不下去了，走得比谁都快，货架都没拆。\n房东来问你：要不你一并租了？中间这道墙可以打通。\n三间门面，后头还带一个仓。',
     choices:[
-      { label:'租。地方大了，才敢接大单', need:s=>s.money>=300,
-        eff:{ money:-300, fame:10, network:6 }, shopLv:3, res:'墙打通那天，灰尘扬了整条街。邻居都来看热闹。\n你在空荡荡的新堂里走了一圈，脚步声都比从前响。', boost:1 },
+      { label:'租。地方大了，才敢接大单', need:s=>s.money>=240,
+        eff:{ money:-240, fame:10, network:6 }, shopLv:3, res:'墙打通那天，灰尘扬了整条街。邻居都来看热闹。\n你在空荡荡的新堂里走了一圈，脚步声都比从前响。', boost:1 },
       { label:'只租一半，先把仓拿下', eff:{ money:-140, wit:5 }, shopLv:2, res:'你要了后半截做仓，前半截留给别人。\n货有了地方堆，你的周转快了一倍。' },
       { label:'不租。大了不好管', eff:{ money:20, wit:3 }, res:'房东把两间一起盘给了外地人。\n半年后，那条街上多了一家比你大的同类字号。' }
     ] },
@@ -4004,10 +4016,10 @@ const SHOP_EVENTS = [
   { id:'sh3', t:'对门也盘下来', ch:'要事', age:[36,74], once:false, cd:15, cond:s=>(s.shopLv||1)===3,
     text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
     choices:[
-      { label:'盘。这条街我说了算', need:s=>s.money>=300,
-        eff:{ money:-650, fame:18, network:8 }, shopLv:4, res:'两扇门对开着，中间那条街成了你的过道。\n你在门口摆了张椅子，每天坐一会儿，看着人来人往。', boost:2 },
+      { label:'盘。这条街我说了算', need:s=>s.money>=270,
+        eff:{ money:-270, fame:18, network:8 }, shopLv:4, res:'两扇门对开着，中间那条街成了你的过道。\n你在门口摆了张椅子，每天坐一会儿，看着人来人往。', boost:2 },
       { label:'不盘。留个对门，逼自己别懒', eff:{ wit:8, fame:4 }, res:'你把价压了三年，那间房一直空着。\n有人问为什么，你说：我得看得见对面还有人。' },
-      { label:'盘下来，改成义仓或学馆', eff:{ money:-650, fame:22 }, shopLv:4, res:'你把对门改成了不收钱的学堂，请先生教街上的孩子。\n有人说你傻。你说：这条街得有点别的声。', flag:{ 街学:true } }
+      { label:'盘下来，改成义仓或学馆', eff:{ money:-270, fame:22 }, shopLv:4, res:'你把对门改成了不收钱的学堂，请先生教街上的孩子。\n有人说你傻。你说：这条街得有点别的声。', flag:{ 街学:true } }
     ] },
 
   { id:'sb1', t:'左邻来借东西', ch:'', age:[18,64], once:false,
@@ -4361,25 +4373,26 @@ EVENTS.push(...GOAL_EVENTS);
 /* 接单 → 备货 → 交货。中间隔几回合，期间能出岔子。
    这是「连续发生的事」，比一次性事件更有戏。 */
 const CHAIN_EVENTS = [
-  { id:'jc1', t:'官府来下单', ch:'支线', age:[24,68], cond:s=>!s.flag.契官 && !s.flag.契官完,
+  /* ---------- 一、官府的单 ---------- */
+  { id:'jc1', t:'官府来下单', ch:'要事', age:[24,68], cond:s=>!s.flag.契官 && !s.flag.契官完,
     text:'衙门户房来了个人，摊开一张单子：要一批货，年底之前交齐。\n"价钱按官价，"他说，"不高，但稳。"\n他的手指在桌上敲了两下，等你开口。',
     choices:[
-      { label:'接。稳的钱也是钱', eff:{ money:-20, network:4 }, due:3, flag:{ 契官:true }, res:'你按了手印，先垫了二十两定金。\n他走时说：年底，别误。' },
+      { label:'接。稳的钱也是钱', eff:{ money:-20, network:4 }, job:'官府的单', due:3, flag:{ 契官:true }, res:'你按了手印，先垫了二十两定金。\n他走时说：年底，别误。' },
       { label:'接，但先要三成现银', check:{ stat:'network', dc:46 },
-        eff:{ money:60, network:6 }, due:3, flag:{ 契官:true }, res:'他犹豫了一下，还是批了。\n银子先到，事就好办。',
-        fail:{ eff:{ money:-20, fame:-3 }, due:3, flag:{ 契官:true }, res:'他脸沉了：户房没这个规矩。\n单子还是接了，只是他记住了你这句话。' } },
+        eff:{ money:60, network:6 }, job:'官府的单', due:3, flag:{ 契官:true }, res:'他犹豫了一下，还是批了。\n银子先到，事就好办。',
+        fail:{ eff:{ money:-20, fame:-3 }, job:'官府的单', due:3, flag:{ 契官:true }, res:'他脸沉了：户房没这个规矩。\n单子还是接了，只是他记住了你这句话。' } },
       { label:'不接。官面的活，赔进去的是命', eff:{ wit:4, money:5 }, res:'他收起单子，笑了笑：想清楚了？\n你说想清楚了。' }
     ] },
 
-  { id:'jc2', t:'备货', ch:'支线', age:[24,70], cond:s=>!!s.flag.契官 && !s.flag.契官备 && s.turn>=(s.jobDue||0),
-    text:s=>'离交货还剩不到十天。仓里的货，还差三成。\n县前街的同行这两天都在抢货，价钱一天一个样。\n伙计问你：东家，怎么办。',
+  { id:'jc2', t:'备货', ch:'商道', age:[24,70], cond:s=>!!s.flag.契官 && !s.flag.契官备 && s.turn>=(s.jobDue||0),
+    text:'离交货还剩不到十天。仓里的货，还差三成。\n同行这两天都在抢货，价钱一天一个样。\n伙计问你：东家，怎么办。',
     choices:[
       { label:'用好货，加价也要备足', eff:{ money:-70, stamina:-5 }, q:3, flag:{ 契官备:true }, due:3, res:'你多花了七十两，把缺口补齐了。\n仓里的货码得整整齐齐，你自己看了两遍。' },
       { label:'掺一半次货，糊过去', eff:{ money:-25 }, q:1, flag:{ 契官备:true }, due:3, res:'次货压在底下，上面盖一层好的。\n你看着那堆货，心里有点空。' },
       { label:'加钱请人赶工，自己盯着', eff:{ money:-95, stamina:-10, wit:3 }, q:4, flag:{ 契官备:true }, due:3, res:'你在仓里盯了两夜，眼睛通红。\n伙计也跟着没睡。到第七天，货齐了。' }
     ] },
 
-  { id:'jc3', t:'交货', ch:'支线', age:[24,72], cond:s=>!!s.flag.契官备 && !s.flag.契官完 && s.turn>=(s.jobDue||0),
+  { id:'jc3', t:'交货', ch:'商道', age:[24,72], cond:s=>!!s.flag.契官备 && !s.flag.契官完 && s.turn>=(s.jobDue||0),
     text:s=>{
       const q = s.jobQ || 0;
       if(q >= 3) return '货点完了。户房的人翻了翻，抬头看你一眼：这货，比往年好。\n他把尾银推过来，又多推了一锭。\n"往后有单，先找你。"';
@@ -4387,7 +4400,7 @@ const CHAIN_EVENTS = [
       return '验货的人翻到第三箱，脸就沉了。\n他把次货摔在地上，声音很响。\n"这单，你自己拿回去。"';
     },
     choices:[
-      { label:'听他的', flag:{ 契官完:true },
+      { label:'听他的', flag:{ 契官完:true }, clearJob:true,
         eff:s=>{
           const q = s.jobQ || 0;
           if(q >= 3) return { money:280, fame:14, network:8 };
@@ -4401,11 +4414,129 @@ const CHAIN_EVENTS = [
           return '货被退了回去，只给了个成本价。\n这事在县前街传了半个月，往后半年，没人再找你接官单。';
         } },
       { label:'当场补货，求他再验一次', check:{ stat:'network', dc:50 },
-        eff:{ money:150, fame:4, network:4 }, flag:{ 契官完:true }, res:'你连夜凑了货，第二天一早就抬到户房门口。\n他验完，什么也没说，把尾银付了。',
+        eff:{ money:150, fame:4, network:4 }, flag:{ 契官完:true }, clearJob:true, res:'你连夜凑了货，第二天一早就抬到户房门口。\n他验完，什么也没说，把尾银付了。',
         fail:{ eff:{ money:40, fame:-8 }, flag:{ 契官完:true }, res:'他摆手：不必了。\n尾银只付了一半。你抬着货回去，一路上没人说话。' } }
+    ] },
+
+  /* ---------- 二、商队走货 ---------- */
+  { id:'sc1', t:'商队要搭个伴', ch:'要事', age:[22,64], cond:s=>!s.flag.契商 && !s.flag.契商完,
+    text:'一支南边的商队在城里歇脚，领队的是个妇人，说话一口软腔。\n她说货要往府城走，缺个熟路的搭伴，愿意出三成利。\n"路上不太平，"她补了一句，"但我带的人手够。"',
+    choices:[
+      { label:'应下，跟她一起走一趟', eff:{ money:-30, network:5 }, job:'商队的货', due:3, flag:{ 契商:true }, res:'你把货装上她的车，按了三成利的契。\n她把一枚铜牌塞给你：路上有人问，就亮这个。' },
+      { label:'应下，但要先看她的货', eff:{ money:-15, wit:4 }, job:'商队的货', due:3, flag:{ 契商:true }, res:'你翻了三箱，成色都不错。\n她笑：看出什么了？你说：看得出你不敢骗我。' },
+      { label:'不搭。路上出事，说不清', eff:{ wit:3, money:5 }, res:'她也不勉强，说了句"后会有期"，带着车队走了。' }
+    ] },
+
+  { id:'sc2', t:'路上不太平', ch:'商道', age:[22,66], cond:s=>!!s.flag.契商 && !s.flag.契商备 && s.turn>=(s.jobDue||0),
+    text:'走到半路，前面传来消息：前头三十里有劫道的，专挑落单的小队。\n车队停在岔路口。有人说绕路，多走五天；有人说雇几个镖师，花钱但快。\n领队的妇人看着你：你走得多，你说了算。',
+    choices:[
+      { label:'雇镖师，走大路，快', eff:{ money:-90 }, q:3, flag:{ 契商备:true }, due:3, res:'六个镖师前后护着，一路没停。\n镖头收了银子，临走说了句：你这人，舍得。' },
+      { label:'绕路，慢一点但稳', eff:{ money:-20, stamina:-8 }, q:2, flag:{ 契商备:true }, due:3, res:'绕了五天，路难走，人也累。\n可货一件没少。' },
+      { label:'照原路走，赌一把', check:{ stat:'luck', dc:50 },
+        eff:{ money:20 }, q:4, flag:{ 契商备:true }, due:3, res:'一路平安。你后来才知道，那伙人那天去了别的道。',
+        fail:{ eff:{ money:-120, stamina:-12 }, q:0, flag:{ 契商备:true, 遭劫:true }, due:3, res:'他们在山口等着。镖没保住，人也挨了两下。\n货丢了三成。' } }
+    ] },
+
+  { id:'sc3', t:'府城交货', ch:'商道', age:[22,68], cond:s=>!!s.flag.契商备 && !s.flag.契商完 && s.turn>=(s.jobDue||0),
+    text:s=>{
+      const q = s.jobQ || 0;
+      if(q >= 3) return '府城的仓里，货一件件过数。买主看了很久，问：路上没出事？\n你说没有。他点头：那就好。\n这一趟，是这些年最省心的一趟。';
+      if(q === 2) return '货到得晚了三天，买主脸色一般，但数是对的。\n他按契付了钱，没多话。';
+      return '货少了一截。买主把单子摊开，一样一样对。\n对到最后，他抬头说：这趟，我们各担一半。';
+    },
+    choices:[
+      { label:'结账，各走各的', flag:{ 契商完:true }, clearJob:true,
+        eff:s=>{
+          const q = s.jobQ || 0;
+          if(q >= 3) return { money:240, network:12, fame:8 };
+          if(q === 2) return { money:140, network:6 };
+          return { money:20, network:-6, fame:-4 };
+        },
+        res:s=>{
+          const q = s.jobQ || 0;
+          if(q >= 3) return '二百四十两进门，人脉也宽了。\n领队的妇人临走说：下回还找你。';
+          if(q === 2) return '一百四十两。算不上赚，但也没赔。\n你把铜牌收进抽屉，想着也许还有下回。';
+          return '这趟几乎白跑，还赔了脸面。\n回程你一直在算：哪一步能走得更省。';
+        } },
+      { label:'跟领队的妇人再谈谈，往后长期搭伴', check:{ stat:'network', dc:48 },
+        eff:{ money:120, network:14 }, flag:{ 契商完:true, 商队线:true }, clearJob:true, res:'她想了想，说：那往后我这边的货，先问你。\n这一句话，比这一趟的钱值。',
+        fail:{ eff:{ money:60, network:-4 }, flag:{ 契商完:true }, res:'她笑着摇头：先顾眼前吧。\n铜牌还给了她。' } }
+    ] },
+
+  /* ---------- 三、盐引三批 ---------- */
+  { id:'yc1', t:'有人分盐引', ch:'要事', age:[26,62], cond:s=>!s.flag.契盐 && !s.flag.契盐完 && !s.flag.盐商,
+    text:'有人拿着一纸盐引上门，说这一批分三趟走，问你要不要占一份。\n"盐是官营，"他说得很轻，"所以才有这个价。"\n你知道这话的意思——这事不是生意，是赌。',
+    choices:[
+      { label:'占一份。三趟走完，够我吃十年', eff:{ money:-80, fame:2 }, job:'盐引三批', due:3, flag:{ 契盐:true }, res:'你压了八十两在一纸引子上。\n那一夜你睡得不实。' },
+      { label:'占一小份，试试水', eff:{ money:-40, wit:3 }, job:'盐引三批', due:3, flag:{ 契盐:true, 盐小份:true }, res:'你只压了四十两。\n他说：东家谨慎。你说：命只有一条。' },
+      { label:'不碰。盐字头上是把刀', eff:{ wit:5, money:5 }, res:'他把引子收回去，笑了笑：懂规矩的人不多。' }
+    ] },
+
+  { id:'yc2', t:'第一批回来了', ch:'商道', age:[26,64], cond:s=>!!s.flag.契盐 && !s.flag.契盐备 && s.turn>=(s.jobDue||0),
+    text:'第一批盐到了，走的是水路。船靠岸时，押船的人脸色不对。\n他说：巡盐的这两天在查，第二批要不要换条路走？\n换路费钱，不换路要赌。',
+    choices:[
+      { label:'换路，钱能再挣，人不能', eff:{ money:-60, wit:3 }, q:3, flag:{ 契盐备:true }, due:3, res:'你换了陆路，多花了六十两。\n第二批到得慢，但一件没少。' },
+      { label:'不换，走原路，赌巡盐的走了', check:{ stat:'luck', dc:52 },
+        eff:{ money:40 }, q:3, flag:{ 契盐备:true }, due:3, res:'船顺水而下，一路无阻。\n押船的人松了口气，说：东家命硬。',
+        fail:{ eff:{ money:-130, fame:-12 }, q:0, flag:{ 契盐备:true, 盐被查:true }, due:3, res:'船在关口被截了。盐充公，人扣了三天。\n你花了钱把人领回来，什么也没说。' } },
+      { label:'把钱抽回来，剩下的不做了', eff:{ money:30, wit:4, fame:-6 }, flag:{ 契盐完:true, 退缩:true }, res:'你抽身了。\n押船的人看着你，什么也没说。这一行，从此没再找你。' }
+    ] },
+
+  { id:'yc3', t:'第三批', ch:'商道', age:[26,66], cond:s=>!!s.flag.契盐备 && !s.flag.契盐完 && s.turn>=(s.jobDue||0),
+    text:s=>{
+      const q = s.jobQ || 0;
+      if(q >= 3) return '第三批顺顺当当进了仓。三趟走完，账上一笔大数。\n那位拿引子的人来道贺，说往后还有。\n你看着账，忽然想起县前街那句"盐字头上是把刀"。';
+      return '三批走完，中间出了事，赔的比赚的多。\n那人来的时候很不自在，说：这一批算我的。\n你说：不用，各担各的。';
+    },
+    choices:[
+      { label:'收手。这一行，做一次就够', flag:{ 契盐完:true }, clearJob:true,
+        eff:s=>{
+          const big = !s.flag.盐小份;
+          const q = s.jobQ || 0;
+          const base = big ? 300 : 150;
+          return q >= 3 ? { money: base, fame: 10, luck: -4 } : { money: Math.round(base * 0.4), fame: -6 };
+        },
+        res:s=>{
+          const q = s.jobQ || 0;
+          if(q >= 3) return '钱是进来了，可你知道这不是长久的路。\n你把那纸引子烧了，灰倒进院里的水沟。';
+          return '赔了就赔了。你把这笔账单独记在一页上，往后每年翻一次。';
+        } },
+      { label:'接着做下去，把盐这条路攥在手里', check:{ stat:'fame', dc:52 },
+        eff:{ money:260, fame:8, network:10 }, flag:{ 契盐完:true, 盐商:true }, clearJob:true, res:'你把这条线接了过来。\n从此半座城的盐，都要经你的手——只是夜里睡觉，门要顶三道。',
+        fail:{ eff:{ money:-90, fame:-14 }, flag:{ 契盐完:true, 盐被查:true }, res:'你刚伸手，就被查了。\n罚银、扣货、写了保状。这条街看你的眼神变了。' } }
     ] }
 ];
 EVENTS.push(...CHAIN_EVENTS);
+
+/* 契约阶段表：jobName → 后续事件 id，按顺序取第一个可用的 */
+const JOB_STAGES = {
+  '官府的单': ['jc2', 'jc3'],
+  '商队的货': ['sc2', 'sc3'],
+  '盐引三批': ['yc2', 'yc3']
+};
+
+/* ======================= 连锁余波 ======================= */
+/* 契约不是做完就没了——交了货，人和路都还在。这里有回响。 */
+const AFTER_EVENTS = [
+  { id:'jc4', t:'户房又来人了', ch:'商道', age:[26,72], once:true,
+    cond:s=>!!s.flag.契官完 && !s.flag.契官回 && s.turn >= (s.jobDue||0),
+    text:'户房的人第二次来，态度比上回好，还带了点东西。\n"上头点了名，"他说，"往后这类单子，先问你。"\n这话不是客气，是把一条路交到你手里。',
+    choices:[
+      { label:'应下。官面的路，走稳了就是护身符', eff:{ network:12, fame:10 }, flag:{ 契官回:true, 官商:true }, res:'此后每季都有单子下来。\n衙门里的人进你的铺子，会先叫一声东家。' },
+      { label:'应下，但先把价谈清', eff:{ money:60, wit:6, network:8 }, flag:{ 契官回:true, 官商:true }, res:'他愣了一下，随即笑了：你这人，什么都好，就是太清楚。\n价谈成了，两边都舒服。' },
+      { label:'推了。官面的活接一单就够', eff:{ wit:4, fame:-4 }, flag:{ 契官回:true }, res:'他收起东西，说了句"也罢"。\n那条路从此对别人开了。' }
+    ] },
+
+  { id:'sc4', t:'商队回头', ch:'商道', age:[24,68], once:true,
+    cond:s=>!!s.flag.契商完 && !s.flag.契商回 && s.turn >= (s.jobDue||0),
+    text:'南边托人带话来：那位领队的妇人问你要不要搭第二条线。\n"这回走的是府城往北，"带话的人说，"利比上回厚，路也险。"\n他还带来一枚旧铜牌——上回那枚。',
+    choices:[
+      { label:'搭。路是走出来的', eff:{ money:-100, network:10 }, flag:{ 契商回:true, 商路:true }, boost:1, res:'第二条线走通了。\n往后的货不必再等别人来问，你自己知道该往哪送。' },
+      { label:'搭，但只出人不出钱', eff:{ network:8, wit:5, stamina:-5 }, flag:{ 契商回:true, 商路:true }, res:'你出人和路子，她出货。分账时她多给了半成。\n"会算的人，我信。"' },
+      { label:'不搭。这一趟够了', eff:{ money:30, wit:3 }, flag:{ 契商回:true }, res:'你把铜牌还了回去。\n那人走时说：可惜。' }
+    ] }
+];
+EVENTS.push(...AFTER_EVENTS);
 /* ======================= 关键事件变体 ======================= */
 /* 同一件事，在不同地界／气运／家业下读起来不一样。
    做法：不动原事件，只在外层套一个 text 覆盖层，原值作兜底。 */
