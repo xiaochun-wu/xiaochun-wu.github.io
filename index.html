@@ -2062,6 +2062,51 @@ const ACHIEVEMENTS = [
   { id:'a58', n:'不为所动',   d:'三次拒绝他人安排的人生',     c:s=>!!(s.flag.不嫁 || s.flag.不娶) }
 ];
 
+/* ===== 新系统成就（带分类与展示状态；旧成就保持原样，兼容旧存档）===== */
+const ACH_NEW = [
+  { id:'a61', n:'手底下有人',   cat:'人事', d:'雇到第一个伙计或学徒', c:s=>(s.staff||[]).length>=1 },
+  { id:'a62', n:'一门面',       cat:'人事', d:'从摊子搬进第一间门面', c:s=>(s.shopLv||1)>=2 },
+  { id:'a63', n:'三间带仓',     cat:'人事', d:'把隔壁打通，扩成三间', c:s=>(s.shopLv||1)>=3 },
+  { id:'a64', n:'双铺独大',     cat:'人事', d:'盘下对门，一条街再无敌手', c:s=>(s.shopLv||1)>=4 },
+  { id:'a65', n:'大掌柜',       cat:'人事', d:'手底下有人做到大掌柜以上', c:s=>(s.staff||[]).some(m=>postOf(m.post).lv>=5) },
+  { id:'a66', n:'皇商班底',     cat:'人事', d:'手底下有人做到行会首事以上', c:s=>(s.staff||[]).some(m=>postOf(m.post).lv>=7) },
+  { id:'a67', n:'左邻右舍',     cat:'地界', d:'左右邻的人情都到 4 分', c:s=>((s.rel||{})['左邻']||0)>=4 && ((s.rel||{})['右邻']||0)>=4 },
+  { id:'a68', n:'这条街的规矩', cat:'地界', d:'在街面上攒起口碑', c:s=>((s.mz||{}).市||0)>=20 },
+  { id:'a69', n:'码头有熟人',   cat:'地界', d:'雷头的人替你卸过货', c:s=>!!s.flag.雷头人 },
+  { id:'a70', n:'衙门口的脸',   cat:'名声', d:'官面评价到 30 以上', c:s=>((s.mz||{}).官||0)>=30 },
+  { id:'a71', n:'行会说话的人', cat:'名声', d:'行会地位到 30 以上', c:s=>((s.mz||{}).行||0)>=30 },
+  { id:'a72', n:'三面逢源',     cat:'名声', d:'市井、官面、行会都过 25', c:s=>['市','官','行'].every(k=>((s.mz||{})[k]||0)>=25) },
+  { id:'a73', n:'修桥铺路',     cat:'功德', d:'出钱修过一座桥', c:s=>!!s.flag.修桥 },
+  { id:'a74', n:'开仓放粮',     cat:'功德', d:'荒年里开仓平粜', c:s=>!!s.flag.大善 },
+  { id:'a75', n:'八章走完',     cat:'主线', d:'走完主线八章', c:s=>!!s.flag.章8 },
+  { id:'a76', n:'天眷',         cat:'气运', d:'走到「天眷」结局', c:s=>s.endingId==='fated' },
+  { id:'a77', n:'积善余庆',     cat:'气运', d:'走到「积善余庆」结局', c:s=>s.endingId==='karmic' },
+  { id:'a78', n:'败而不倒',     cat:'气运', d:'银钱为负仍走到最后', c:s=>s.money<0 && s.turn>=MAX_TURN },
+  { id:'a79', n:'字号有传人',   cat:'主线', d:'把字号传给下一代', c:s=>!!s.flag.承业 },
+  { id:'a80', n:'守一座桥',     cat:'功德', d:'族学或义仓立起来', c:s=>!!(s.flag.族学开 || s.flag.义仓) }
+];
+ACHIEVEMENTS.push(...ACH_NEW);
+/* 成就奖励规则（集中在这里，方便以后调）：解锁越多，下一局起手越稳 */
+const ACH_BONUS_PER = 4, ACH_BONUS_CAP = 240;
+function achBonus(){ return Math.min(ACH_BONUS_CAP, loadArr(K_ACH).length * ACH_BONUS_PER); }
+/* 成就展示：按分类分组，旧的 58 条归入「旧册」，不影响已解锁记录 */
+function achGrid(got){
+  const groups = {};
+  ACHIEVEMENTS.forEach(a=>{
+    const k = a.cat || '旧册';
+    (groups[k] = groups[k] || []).push(a);
+  });
+  return Object.keys(groups).map(k=>{
+    const arr = groups[k];
+    const done = arr.filter(a=>got.includes(a.id)).length;
+    const items = arr.map(a=>{
+      const on = got.includes(a.id);
+      return `<span class="it ${on?'got':''}" title="${a.d}">${on ? a.n : '？'}</span>`;
+    }).join('');
+    return `<div class="t" style="margin-top:12px"><span>${k}</span><span>${done} / ${arr.length}</span></div><div class="list">${items}</div>`;
+  }).join('');
+}
+
 /* ======================= 运行状态 ======================= */
 let S = null;
 let curEvent = null;
@@ -2197,7 +2242,7 @@ function newState(originId, talents, gender, tradeId){
     gender:gender||'m', trade:tr.id, tradeName:tr.n,
     spouse:null, kids:[],
     rel:{}, chapter:0, rumor:null, rumorAdj:0, place:'west', shopLv:1,
-    mz:{ 市:0, 官:0, 行:0 },
+    mz:{ 市:0, 官:0, 行:0 }, staff:[],
     age:START_AGE, turn:0, maxTurn:MAX_TURN,
     boost:0,
     money:o.st.money, fame:clamp(o.st.fame,0,100), stamina:clamp(o.st.stamina,0,100),
@@ -2208,6 +2253,8 @@ function newState(originId, talents, gender, tradeId){
     if(k==='money') s.money += tr.st[k];
     else s[k] = clamp(s[k] + tr.st[k], 0, 100);
   }
+  // 成就奖励：解锁越多，起手越稳
+  if(typeof achBonus === 'function') s.money += achBonus();
   talents.forEach(t=>{
     if(t.st) for(const k in t.st){
       if(k==='money') s.money += t.st[k];
@@ -2300,7 +2347,66 @@ const TRADES = [
   { id:'inn',   n:'茶酒楼', d:'人来人往，消息比银子更值钱。',       st:{ network:9, fame:3 },   inc:2, title:'酒楼' }
 ];
 
-/* 地界：决定客流、货路、能看到什么人和什么事 */
+/* ======================= 人物系统：岗位、职责、产出、晋升 ======================= */
+/* 一路从学徒做到皇商总理。每个岗位有：等级、类别、月钱、能力门槛、产出系数。
+   员工能力靠「考核」涨；能力够就自动往上走一级，够不到就原地。 */
+const POSTS = [
+  { id:'appr',   n:'学徒',     lv:1, cat:'学', pay:2,  req:0,  out:0,  d:'扫地、搬货、听人谈价' },
+  { id:'clerk',  n:'伙计',     lv:2, cat:'营', pay:4,  req:20, out:1,  d:'站柜、招呼客人、记流水' },
+  { id:'acc',    n:'账房',     lv:3, cat:'账', pay:7,  req:36, out:2,  d:'管账、对货、核银' },
+  { id:'mgr',    n:'二掌柜',   lv:4, cat:'管', pay:11, req:50, out:3,  d:'管人、定价、压外帮' },
+  { id:'head',   n:'大掌柜',   lv:5, cat:'管', pay:16, req:62, out:4,  d:'总揽一店，替你出面' },
+  { id:'branch', n:'分号管事', lv:6, cat:'管', pay:22, req:74, out:6,  d:'独当一面，开疆拓土' },
+  { id:'guild',  n:'行会首事', lv:7, cat:'势', pay:30, req:84, out:8,  d:'定行规、压外帮、周旋官面' },
+  { id:'royal',  n:'皇商总理', lv:8, cat:'国', pay:45, req:93, out:12, d:'替朝廷采办，通南北货路' }
+];
+function postOf(id){ return POSTS.find(p=>p.id===id) || POSTS[0]; }
+const SURNAME = ['张','李','王','赵','陈','刘','周','吴','徐','孙','胡','朱','高','何','罗'];
+const GIVEN   = ['林','川','实','禄','平','生','三','六','九','顺','安','年','青','松','砚','墨'];
+function randName(){
+  return SURNAME[Math.floor(Math.random()*SURNAME.length)] + GIVEN[Math.floor(Math.random()*GIVEN.length)];
+}
+function staffCap(){ return 2 + (S.shopLv||1); }
+function hireStaff(postId){
+  const p = postOf(postId);
+  S.staff = S.staff || [];
+  S.staff.push({
+    n: randName(), post: p.id,
+    ab: Math.min(95, p.req + 6 + Math.floor(Math.random() * 16)),
+    mo: 55, rel: 0
+  });
+  return S.staff[S.staff.length - 1];
+}
+/* 人手净产出：能力越高、心情越好，出活越多；月钱是固定支出 */
+function staffIncome(){
+  const list = S.staff || [];
+  let out = 0, pay = 0;
+  list.forEach(m=>{
+    const p = postOf(m.post);
+    pay += p.pay;
+    if((m.mo||0) >= 25) out += Math.max(0, Math.round(p.out * ((m.ab||0) / 70)));
+  });
+  return out - pay;
+}
+/* 每四回合考核一次：能力成长、心情浮动、够格就升一级 */
+function staffDrill(){
+  (S.staff || []).forEach(m=>{
+    const p = postOf(m.post);
+    let gain = 1 + Math.floor(Math.random() * 4) + ((m.rel||0) >= 3 ? 1 : 0);
+    if((m.mo||0) < 25) gain = 0;                     // 怠工不长本事
+    m.ab = Math.min(99, (m.ab||0) + gain);
+    m.mo = clamp((m.mo||0) + ((m.rel||0) >= 2 ? 3 : -2), 0, 100);
+    if((m.ab||0) >= p.req + 12){
+      const nx = POSTS.find(x=>x.lv === p.lv + 1);
+      if(nx) m.post = nx.id;
+    }
+  });
+}
+function staffTop(){ // 能力最高的那一位，用于挖人、举荐类事件
+  return (S.staff||[]).slice().sort((a,b)=>b.ab-a.ab)[0] || null;
+}
+
+/* 是否可选：自定义条件 + 支付能力 */
 const PLACES = [
   { id:'west',   n:'西市',   tag:'起家',
     d:'布行、绣坊、杂货挤在一条街上。租子便宜，人杂，什么都卖得动。', inc:0, unlock:null },
@@ -2341,6 +2447,7 @@ function hud(){
       <span class="money">地界<b>${placeOf(S.place).n}</b></span>
       <span class="money">银钱<b>${S.money} 两</b></span>
       <span class="money">铺面<b>${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</b></span>
+      <span class="money">人手<b>${(S.staff||[]).length}/${staffCap()}</b></span>
       ${S.boost?`<span class="money">规模<b>+${S.boost}</b></span>`:''}
       ${S.kids.length?`<span class="money">子女<b>${S.kids.length}</b></span>`:''}
     </div>
@@ -2663,6 +2770,7 @@ function choose(ev, i){
   if(branch.flag) Object.assign(S.flag, branch.flag);
   if(branch.place) S.place = branch.place;
   if(branch.shopLv) S.shopLv = Math.max(S.shopLv||1, branch.shopLv);
+  if(branch.hire) hireStaff(branch.hire);
   // 名声三分：市井口碑 / 官面评价 / 行会地位，各走各的路
   if(branch.mz){
     S.mz = S.mz || { 市:0, 官:0, 行:0 };
@@ -2681,6 +2789,8 @@ function choose(ev, i){
   if(S.turn % 3 === 0 && S.luck !== 50){
     S.luck = clamp(S.luck + (S.luck > 50 ? -1 : 1), 0, 100);
   }
+  // 人事考核：每四回合一次，能力涨、心情动、够格就升职
+  if(S.turn % 4 === 0) staffDrill();
 
   // 铺子流水：才学与人脉会变成日常营收（属性占比提高）
   const tr = TRADES.find(x=>x.id===S.trade) || TRADES[0];
@@ -2690,7 +2800,8 @@ function choose(ev, i){
   const mz = S.mz || {};
   const mzBonus = ((mz.市||0) >= 40 ? 1 : 0) + ((mz.行||0) >= 40 ? 1 : 0);
   const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
-               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 2 + nbBonus + mzBonus;
+               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 2 + nbBonus + mzBonus
+               + staffIncome();
   S.money += income;
 
   // 时代压力：四境真正影响生意，而不是只当背景旁白
@@ -3594,7 +3705,7 @@ const SHOP_EVENTS = [
   { id:'sh3', t:'对门也盘下来', ch:'商道', age:[40,66], cond:s=>(s.shopLv||1)===3,
     text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
     choices:[
-      { label:'盘。这条街我说了算', need:s=>s.money>=480,
+      { label:'盘。这条街我说了算', need:s=>s.money>=380,
         eff:{ money:-650, fame:18, network:8 }, shopLv:4, res:'两扇门对开着，中间那条街成了你的过道。\n你在门口摆了张椅子，每天坐一会儿，看着人来人往。', boost:2 },
       { label:'不盘。留个对门，逼自己别懒', eff:{ wit:8, fame:4 }, res:'你把价压了三年，那间房一直空着。\n有人问为什么，你说：我得看得见对面还有人。' },
       { label:'盘下来，改成义仓或学馆', eff:{ money:-650, fame:22 }, shopLv:4, res:'你把对门改成了不收钱的学堂，请先生教街上的孩子。\n有人说你傻。你说：这条街得有点别的声。', flag:{ 街学:true } }
@@ -3697,6 +3808,62 @@ const REP_EVENTS = [
 ];
 EVENTS.push(...REP_EVENTS);
 
+/* ======================= 人事线 ======================= */
+/* 招人 → 干活 → 考核 → 升职 → 被挖 → 举荐同乡，一条完整的人事循环。 */
+const HR_EVENTS = [
+  { id:'st1', t:'该添个人了', ch:'商道', age:[17,62], once:false,
+    cond:s=>(s.staff||[]).length < (2 + (s.shopLv||1)),
+    text:'一个人守铺子，忙起来连饭都顾不上。\n门口蹲着几个等工的，有个十四五岁的孩子，穿得单薄，手上有茧。\n牙人说：学徒一个月两钱银子，管吃住就行。',
+    choices:[
+      { label:'收个学徒。先教规矩', eff:{ money:-8, stamina:5 }, hire:'appr', res:'孩子叫得应声，话很少。\n头一个月他打碎了两只碗，你骂了一句，他站了整晚没敢睡。' },
+      { label:'请个伙计，能站柜就行', eff:{ money:-20, stamina:6 }, hire:'clerk', res:'来的是个二十来岁的，手快嘴甜，招呼客人一套一套的。\n第一个月流水涨了一成。' },
+      { label:'请个账房，我不想再算到半夜', need:s=>s.money>=60,
+        eff:{ money:-45, stamina:8, wit:3 }, hire:'acc', res:'账房姓周的老先生介绍来的，戴眼镜，说话慢。\n他头一天就把你三年的账重排了一遍。' },
+      { label:'不添人。自己还能撑', eff:{ stamina:-6, wit:2 }, res:'你把灯挑亮，算到三更。\n省下的工钱，不够买你熬夜的那些年。' }
+    ] },
+
+  { id:'st2', t:'他要涨工钱', ch:'支线', age:[24,64], once:false,
+    cond:s=>(s.staff||[]).length>=1,
+    text:'跟了你几年的伙计站在柜前，搓着手说想涨工钱。\n他说得不硬，眼睛看着地：外头有人给他开了价。\n你知道他值这个价——铺子里最忙的那几个月，是他扛下来的。',
+    choices:[
+      { label:'涨。人比钱要紧', eff:{ money:-40, network:5, fame:3 }, res:'他愣了一下，随即使劲点头。\n此后他做事更用心，连后仓的货都按日子翻过。', rel:{ 员工:2 } },
+      { label:'不涨，但许他年底分红', check:{ stat:'wit', dc:44 },
+        eff:{ money:-15, network:5 }, res:'他算了算，答应了。\n年底分红的那天，他把钱存了一半，说要娶亲。',
+        fail:{ eff:{ network:-6, stamina:-3 }, res:'他沉默了一会儿，说：知道了。\n三个月后他走了，走的时候把你教会了三个新伙计。' } },
+      { label:'不涨。要走就走', eff:{ money:5, network:-8, fame:-3 }, res:'他第二天就没来。\n柜上冷了半个月，你才发现他做掉了多少事。' }
+    ] },
+
+  { id:'st3', t:'对门来挖人', ch:'支线', age:[28,68], once:false,
+    cond:s=>(s.staff||[]).length>=1,
+    text:'对门那家托人带话，要挖你铺子里最得力的一个。\n开的价是这里的一倍半。\n那人没答应，也没拒绝，只说：我得跟东家说一声。',
+    choices:[
+      { label:'加钱留人，还给他个名分', eff:{ money:-70, network:6, fame:4 }, res:'你给他提了一级，还让他管一个柜。\n他留下来说的那句话，你记了很久：我不是图钱，是图有人看得起。', rel:{ 员工:3 } },
+      { label:'让他自己选，我不拦', eff:{ fame:3, network:-4 }, res:'他想了一夜，走了。\n临走他把手上的客一个一个交接清楚，一个没带走。' },
+      { label:'不加钱，但把话说明白', check:{ stat:'fame', dc:48 },
+        eff:{ network:4 }, res:'你说：我这铺子小，留不住大才，但我不亏人。\n他留了下来，此后十年没再提过工钱。',
+        fail:{ eff:{ network:-6 }, res:'他低着头听完，还是走了。\n那天你站在门口，看着他挑着包袱过了街。' } }
+    ] },
+
+  { id:'st4', t:'有人在偷懒', ch:'支线', age:[22,62], once:false,
+    cond:s=>(s.staff||[]).length>=1,
+    text:'后仓的货少了数，账也对不上。\n你盯了三天，看见那个人躲在仓后晒太阳。\n他看见你，站起来，脸上的笑还没收回去。',
+    choices:[
+      { label:'当面说清，扣工钱，留人', eff:{ money:-5, wit:3, fame:2 }, res:'他低着头认了，说家里娘病了。\n你扣了他半个月工钱，又私下给了他一包药。', rel:{ 员工:2 } },
+      { label:'辞了他，重新招', eff:{ money:-15, network:-3 }, res:'他收拾东西时把仓房扫了一遍。\n走的时候说：东家，我对不住你。' },
+      { label:'先不问，看看他到底怎么想', eff:{ wit:5, stamina:-3 }, res:'你观察了半个月，发现他晚上还在替别家抄账。\n你把他的活减了一半，工钱没减，他从此再没偷过懒。', rel:{ 员工:3 } }
+    ] },
+
+  { id:'st5', t:'他要带个同乡进来', ch:'支线', age:[26,64], once:false,
+    cond:s=>(s.staff||[]).length>=1 && s.staff.length < (2 + (s.shopLv||1)),
+    text:'铺子里最老的那个来说情：他有个同乡，逃荒过来的，能干活，就是没担保。\n他说：东家，我拿我的工钱给他作保。\n你知道这话有多重。',
+    choices:[
+      { label:'收。既然你作保，我信你', eff:{ stamina:5, network:4 }, hire:'clerk', res:'那人干活像不要命，一个人顶两个。\n老伙计后来跟你说：东家，我这辈子没求过人，就这一回。', rel:{ 员工:3 } },
+      { label:'收，但先做学徒', eff:{ money:-6, stamina:3 }, hire:'appr', res:'那人什么也没说，第二天就来了。\n半年后他成了铺子里最能扛的一个。' },
+      { label:'不收。担保这事不能开', eff:{ wit:3 }, rel:{ 员工:-2 }, res:'老伙计点点头说：我懂。\n那之后他再没替人说过话。' }
+    ] }
+];
+EVENTS.push(...HR_EVENTS);
+
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
   phase = 'ending';
@@ -3741,7 +3908,7 @@ function doEnding(forceId){
       </div>
       <div class="chap">
         <div class="t"><span>成就</span><span>${gotAch.length} / ${ACHIEVEMENTS.length}</span></div>
-        <div class="list">${ACHIEVEMENTS.map(a=>`<span class="it ${gotAch.includes(a.id)?'got':''}" title="${a.d}">${gotAch.includes(a.id)?a.n:'？'}</span>`).join('')}</div>
+        ${achGrid(gotAch)}
       </div>
       <button class="btn primary" id="poster" style="margin-top:16px">生 成 结 局 海 报</button>
       ${(S.kids.length>0 || S.money>=150) ? `<button class="btn" id="heir" style="text-align:center;letter-spacing:3px;border-color:rgba(201,162,39,.55);color:#e8c877">承 继 字 号 · 第 ${(S.gen||1)+1} 代</button>` : ''}
