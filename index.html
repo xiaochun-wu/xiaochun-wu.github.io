@@ -1327,7 +1327,7 @@ const EVENTS = [
       { label:'不赊，赊账的没一个还的', eff:{ money:3, fame:-4 }, res:'他站着看了一会儿那匹布，走了。' }
     ] },
   { id:'q05', t:'水路遇盗', ch:'', age:[22,32],
-    text:'货船在境内的芦苇荡里被劫了。三个伙计跳水跑了，一个没上来。\n货值八十两。',
+    text:s=>'货船在境内的芦苇荡里被劫了。'+((s.staff||[]).length ? '船上的人跳水跑了，一个没上来。' : '船上只有你和一个雇来的船工，船工跳了水，你没敢动。')+'\n货值八十两。',
     choices:[
       { label:'报官，追到天涯也要追', eff:{ money:-20, fame:8, stamina:-8 }, res:'官差追了两个月，追回三成。那个没上来的伙计，你出了三十两抚恤。', flag:{ 抚恤:true } },
       { label:'认了，人比货要紧', eff:{ money:-80, fame:4, wit:4 }, res:'你把剩下的伙计叫来，一人发了一笔钱：以后别跳船，货没命值钱。', flag:{ 护下:true } },
@@ -1374,9 +1374,9 @@ const EVENTS = [
   { id:'q10', t:'招个管事', ch:'', age:[24,34],
     text:'铺子大了，你一个人管不过来。有人荐了个外乡来的账房，说他手很干净。\n工钱要得高，比你现在雇的人贵一倍。',
     choices:[
-      { label:'用他，贵就贵', eff:{ money:-25, wit:6, network:5 }, res:'他来了三个月，把三年的烂账理清了。你省下的比给他的多十倍。', flag:{ 好管事:true }, boost:2 },
+      { label:'用他，贵就贵', eff:{ money:-25, wit:6, network:5 }, hire:'acc', res:'他来了三个月，把三年的烂账理清了。你省下的比给他的多十倍。', flag:{ 好管事:true }, boost:2 },
       { label:'不用，自己辛苦些', eff:{ stamina:-10, money:8 }, res:'你每天多做一个时辰的账。' },
-      { label:'先用三个月试试', eff:{ money:-10, wit:3 }, res:'三个月后你留了他。他说：东家，你比我见过的男东家还仔细。' }
+      { label:'先用三个月试试', eff:{ money:-10, wit:3 }, hire:'acc', res:'三个月后你留了他。他说：东家，你比我见过的男东家还仔细。' }
     ] },
   { id:'q11', t:'胡商', ch:'', age:[26,36],
     text:'一个胡商在城里住了半年，收香料、收宝石，出手很大。\n他想找你合作，把南边的货运到西边去。',
@@ -2245,6 +2245,7 @@ function nextHint(s){
   if(s.goal){ const g = goalOf(s.goal); if(g && !s.goalDone) out.push(`心愿未成：${g.n}`); }
   if((s.staff||[]).length < 2 + lv && s.money >= 40) out.push('还能再添一个人手');
   if(((s.mz||{}).行||0) >= 40) out.push('行会地位已够，流水额外 +1');
+  if((s.fame||0) < 12) out.push('名声扫地，客人锐减：先做点能让人记住的好事');
   return out.slice(0, 2).join('　·　');
 }
 
@@ -2913,6 +2914,10 @@ function pickEvent(){
   const pool = EVENTS.filter(eligible);
   if(!pool.length) return null;
   // 契约到期：进行中的生意必须按时推进，不能靠抽签
+  if(S.jobName && S.jobDue !== undefined && S.turn > S.jobDue + 1){
+    // 到期四回合还没推进，说明这一步已经废弃，清掉免得倒计时越走越负
+    S.jobName = null; S.jobDue = null;
+  }
   if(S.jobName && S.jobDue !== undefined && S.turn >= S.jobDue){
     const ids = JOB_STAGES[S.jobName] || [];
     const nx = pool.find(e=>ids.includes(e.id));
@@ -2923,7 +2928,7 @@ function pickEvent(){
   if(chapter.length) return pick(chapter);
   // 要事：铺面、人事这类系统事件必须能被看见，否则整套系统等于没做
   const urgent = pool.filter(e=>e.ch==='要事');
-  if(urgent.length && Math.random() < 0.45) return pick(urgent);
+  if(urgent.length && Math.random() < 0.55) return pickWeighted(urgent);
   // 成了家的人：孩子这条线不该靠撞，给它单开一路
   if((S.flag.已婚 || S.flag.赘婿) && (S.kids||[]).length < 2){
     const kidPool = pool.filter(e=>e.id==='w03' || e.id==='w14');
@@ -2941,9 +2946,10 @@ function pickEvent(){
 }
 /* 日常按权重抽：老兜底事件「一日」权重压到 1，其余变体给 3，避免一条事件刷屏 */
 function pickWeighted(list){
-  const total = list.reduce((a,e)=>a+(e.w||1),0);
+  const wt = e => e.pri || e.w || 1;
+  const total = list.reduce((a,e)=>a+wt(e),0);
   let t = Math.random()*total;
-  for(const e of list){ t -= (e.w||1); if(t<=0) return e; }
+  for(const e of list){ t -= wt(e); if(t<=0) return e; }
   return list[list.length-1];
 }
 
@@ -3047,6 +3053,11 @@ function choose(ev, i){
   // 契约：due 是「几回合后到期」，q 是这次的货色好坏
   if(branch.job) S.jobName = branch.job;
   if(branch.clearJob){ S.jobName = null; S.jobDue = null; }
+  // 记忆：做过的事留个痕，几年后可能被人翻出来
+  if(branch.mark){
+    S.mem = S.mem || {};
+    (Array.isArray(branch.mark) ? branch.mark : [branch.mark]).forEach(k=>{ if(!S.mem[k]) S.mem[k] = S.turn; });
+  }
   if(branch.due !== undefined) S.jobDue = S.turn + branch.due;
   if(branch.q !== undefined) S.jobQ = branch.q;
   // 商籍晋升：等第变了就记一笔
@@ -3098,6 +3109,7 @@ function choose(ev, i){
   const income = 5 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
                + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 3 + nbBonus + mzBonus
                + staffIncome() + ((rankInfo(S)||{}).inc || 0)
+               - (S.fame < 12 ? 3 : 0)   // 名声扫地：街坊不来了
                - (S.shopLv||1);   // 铺面租金：地方越大交得越多，但升级的进项压得住
   S.money += income;
 
@@ -3877,7 +3889,7 @@ EVENTS.push(...LUCK_EVENTS);
 /* 迁移也走事件，不额外做 UI：有五条循环事件，条件够了就能搬。
    每个地界有自己的客流加成（西市 0 / 东市 +1 / 码头 +2 / 县前街 +1 / 城外 -1）。 */
 const PLACE_EVENTS = [
-  { id:'mv1', t:'搬到东市去', ch:'要事', age:[17,74], once:false, cd:12,
+  { id:'mv1', t:'搬到东市去', ch:'要事', pri:2, age:[17,74], once:false, cd:12,
     cond:s=>s.place!=='east' && (s.fame>=35 || s.money>=180),
     text:'东市有一间空铺，门脸比你现在这间气派两倍，租子也贵两倍。\n那边的客人不看价，看货，看脸面。\n房东说：我这条街上，不租给没名气的人。',
     choices:[
@@ -3885,7 +3897,7 @@ const PLACE_EVENTS = [
       { label:'先不搬，等名气再厚些', eff:{ wit:3, money:5 }, res:'你把这话记在心里。房东送客时说：随时来。' }
     ] },
 
-  { id:'mv2', t:'去码头盘个栈房', ch:'要事', age:[17,74], once:false, cd:12,
+  { id:'mv2', t:'去码头盘个栈房', ch:'要事', pri:2, age:[17,74], once:false, cd:12,
     cond:s=>s.place!=='wharf' && (s.money>=120 || s.network>=30),
     text:'码头上有个栈房要转手，靠水，装卸方便。\n那边的规矩是：货到人到，人不认脸，只认船期。\n有老客劝你：码头的钱来得快，去得也快。',
     choices:[
@@ -3893,7 +3905,7 @@ const PLACE_EVENTS = [
       { label:'不去。码头太杂', eff:{ money:10 }, res:'你留在原处。后来听说那间栈房被一个外帮的人盘了，三年就做成了半个码头。' }
     ] },
 
-  { id:'mv3', t:'挪到县前街', ch:'要事', age:[20,74], once:false, cd:12,
+  { id:'mv3', t:'挪到县前街', ch:'要事', pri:2, age:[20,74], once:false, cd:12,
     cond:s=>s.place!=='county' && (s.fame>=45 || !!s.flag.官商),
     text:'县前街一间铺面空了。左边是茶馆，右边是书铺，斜对门就是衙门。\n在这里做生意，赚的不是散客的钱。\n担保人说：这条街上的门，一半朝街，一半朝衙门。',
     choices:[
@@ -3901,7 +3913,7 @@ const PLACE_EVENTS = [
       { label:'不挪。离衙门太近，不自在', eff:{ wit:3 }, res:'你谢了担保人。他说：这条街上，能不自在的人，才有出息。' }
     ] },
 
-  { id:'mv4', t:'去城外置块地', ch:'要事', age:[24,74], once:false, cd:12,
+  { id:'mv4', t:'去城外置块地', ch:'要事', pri:2, age:[24,74], once:false, cd:12,
     cond:s=>s.place!=='suburb' && s.age>=28,
     text:'城外有块地，靠河，地价便宜得不像话。\n荒地、几间破屋、一口旧井，还有一座没人管的土地庙。\n牙人说：这地不值钱，值钱的是往后。',
     choices:[
@@ -3909,7 +3921,7 @@ const PLACE_EVENTS = [
       { label:'不买。城外的生意做不起来', eff:{ money:8, wit:2 }, res:'你没买。三年后那块地上开了一间义仓，价钱翻了三倍。' }
     ] },
 
-  { id:'mv5', t:'搬回西市', ch:'要事', age:[17,74], once:false, cd:12,
+  { id:'mv5', t:'搬回西市', ch:'要事', pri:1, age:[17,74], once:false, cd:12,
     cond:s=>s.place!=='west',
     text:'你在外头绕了这些年，忽然想回西市看看。\n那条街还是老样子：卖豆腐的吆喝、修鞋的摊子、还有当年那间小铺。\n铺子现在租给一个年轻人，正在卸门板。',
     choices:[
@@ -3993,7 +4005,7 @@ EVENTS.push(...PLACE_EVENTS);
 /* 铺面等级：一摊 → 一门面 → 三间 → 双铺。等级越高流水越厚，能接的事也越大。
    街坊：左邻、右邻各有独立人情值，处得好客流+1，处不好会背地使坏。 */
 const SHOP_EVENTS = [
-  { id:'sh1', t:'摊子该有间房子了', ch:'要事', age:[19,66], once:false, cd:14, cond:s=>(s.shopLv||1)===1,
+  { id:'sh1', t:'摊子该有间房子了', ch:'要事', pri:9, age:[19,66], once:false, cd:14, cond:s=>(s.shopLv||1)===1,
     text:'你的货摆在木板上，收摊要收进背篓里。下雨就得停，天冷就没人来。\n斜对面那间门面空出来了，房东要一百两押金。\n有人劝你：一间门面，等于把命钉在这儿了。',
     choices:[
       { label:'盘下来。摊子再大也是摊子', need:s=>s.money>=100,
@@ -4004,7 +4016,7 @@ const SHOP_EVENTS = [
         fail:{ eff:{ money:-20, wit:2 }, res:'房东摇头：没有一百两，别谈。\n你退回来，在摊子后面站了一会儿。' } }
     ] },
 
-  { id:'sh2', t:'把隔壁也租下来', ch:'要事', age:[28,70], once:false, cd:14, cond:s=>(s.shopLv||1)===2,
+  { id:'sh2', t:'把隔壁也租下来', ch:'要事', pri:8, age:[28,70], once:false, cd:14, cond:s=>(s.shopLv||1)===2,
     text:'隔壁那家做不下去了，走得比谁都快，货架都没拆。\n房东来问你：要不你一并租了？中间这道墙可以打通。\n三间门面，后头还带一个仓。',
     choices:[
       { label:'租。地方大了，才敢接大单', need:s=>s.money>=240,
@@ -4013,7 +4025,7 @@ const SHOP_EVENTS = [
       { label:'不租。大了不好管', eff:{ money:20, wit:3 }, res:'房东把两间一起盘给了外地人。\n半年后，那条街上多了一家比你大的同类字号。' }
     ] },
 
-  { id:'sh3', t:'对门也盘下来', ch:'要事', age:[36,74], once:false, cd:15, cond:s=>(s.shopLv||1)===3,
+  { id:'sh3', t:'对门也盘下来', ch:'要事', pri:7, age:[36,74], once:false, cd:15, cond:s=>(s.shopLv||1)===3,
     text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
     choices:[
       { label:'盘。这条街我说了算', need:s=>s.money>=270,
@@ -4122,7 +4134,7 @@ EVENTS.push(...REP_EVENTS);
 /* ======================= 人事线 ======================= */
 /* 招人 → 干活 → 考核 → 升职 → 被挖 → 举荐同乡，一条完整的人事循环。 */
 const HR_EVENTS = [
-  { id:'st1', t:'该添个人了', ch:'要事', age:[17,66], once:false, cd:14,
+  { id:'st1', t:'该添个人了', ch:'要事', pri:6, age:[17,66], once:false, cd:14,
     cond:s=>(s.staff||[]).length < (2 + (s.shopLv||1)),
     text:'一个人守铺子，忙起来连饭都顾不上。\n门口蹲着几个等工的，有个十四五岁的孩子，穿得单薄，手上有茧。\n牙人说：学徒一个月两钱银子，管吃住就行。',
     choices:[
@@ -4351,7 +4363,7 @@ EVENTS.push(...HOME_EVENTS);
 
 /* ======================= 立愿（自选人生目标） ======================= */
 const GOAL_EVENTS = [
-  { id:'g01', t:'立个愿', ch:'要事', age:[23,44], once:false, cd:4, cond:s=>!s.goal,
+  { id:'g01', t:'立个愿', ch:'要事', pri:10, age:[23,44], once:false, cd:4, cond:s=>!s.goal,
     text:'夜里睡不着，你坐在院里，忽然想：这一辈子到底要做什么。\n不是为了吃饭，不是为了还债——是那种做成了，能跟自己交代一句的事。\n天快亮了，你在心里挑了一件。',
     choices:[
       { label:'坐上会首，这条街的规矩我来定', goal:'guild',
@@ -4374,21 +4386,21 @@ EVENTS.push(...GOAL_EVENTS);
    这是「连续发生的事」，比一次性事件更有戏。 */
 const CHAIN_EVENTS = [
   /* ---------- 一、官府的单 ---------- */
-  { id:'jc1', t:'官府来下单', ch:'要事', age:[24,68], cond:s=>!s.flag.契官 && !s.flag.契官完,
+  { id:'jc1', t:'官府来下单', ch:'要事', pri:5, age:[24,68], cond:s=>!s.flag.契官 && !s.flag.契官完,
     text:'衙门户房来了个人，摊开一张单子：要一批货，年底之前交齐。\n"价钱按官价，"他说，"不高，但稳。"\n他的手指在桌上敲了两下，等你开口。',
     choices:[
       { label:'接。稳的钱也是钱', eff:{ money:-20, network:4 }, job:'官府的单', due:3, flag:{ 契官:true }, res:'你按了手印，先垫了二十两定金。\n他走时说：年底，别误。' },
       { label:'接，但先要三成现银', check:{ stat:'network', dc:46 },
         eff:{ money:60, network:6 }, job:'官府的单', due:3, flag:{ 契官:true }, res:'他犹豫了一下，还是批了。\n银子先到，事就好办。',
         fail:{ eff:{ money:-20, fame:-3 }, job:'官府的单', due:3, flag:{ 契官:true }, res:'他脸沉了：户房没这个规矩。\n单子还是接了，只是他记住了你这句话。' } },
-      { label:'不接。官面的活，赔进去的是命', eff:{ wit:4, money:5 }, res:'他收起单子，笑了笑：想清楚了？\n你说想清楚了。' }
+      { label:'不接。官面的活，赔进去的是命', eff:{ wit:4, money:5 }, mark:'拒官单', res:'他收起单子，笑了笑：想清楚了？\n你说想清楚了。' }
     ] },
 
   { id:'jc2', t:'备货', ch:'商道', age:[24,70], cond:s=>!!s.flag.契官 && !s.flag.契官备 && s.turn>=(s.jobDue||0),
     text:'离交货还剩不到十天。仓里的货，还差三成。\n同行这两天都在抢货，价钱一天一个样。\n伙计问你：东家，怎么办。',
     choices:[
       { label:'用好货，加价也要备足', eff:{ money:-70, stamina:-5 }, q:3, flag:{ 契官备:true }, due:3, res:'你多花了七十两，把缺口补齐了。\n仓里的货码得整整齐齐，你自己看了两遍。' },
-      { label:'掺一半次货，糊过去', eff:{ money:-25 }, q:1, flag:{ 契官备:true }, due:3, res:'次货压在底下，上面盖一层好的。\n你看着那堆货，心里有点空。' },
+      { label:'掺一半次货，糊过去', eff:{ money:-25 }, q:1, flag:{ 契官备:true }, mark:'掺次货', due:3, res:'次货压在底下，上面盖一层好的。\n你看着那堆货，心里有点空。' },
       { label:'加钱请人赶工，自己盯着', eff:{ money:-95, stamina:-10, wit:3 }, q:4, flag:{ 契官备:true }, due:3, res:'你在仓里盯了两夜，眼睛通红。\n伙计也跟着没睡。到第七天，货齐了。' }
     ] },
 
@@ -4419,7 +4431,7 @@ const CHAIN_EVENTS = [
     ] },
 
   /* ---------- 二、商队走货 ---------- */
-  { id:'sc1', t:'商队要搭个伴', ch:'要事', age:[22,64], cond:s=>!s.flag.契商 && !s.flag.契商完,
+  { id:'sc1', t:'商队要搭个伴', ch:'要事', pri:5, age:[22,64], cond:s=>!s.flag.契商 && !s.flag.契商完,
     text:'一支南边的商队在城里歇脚，领队的是个妇人，说话一口软腔。\n她说货要往府城走，缺个熟路的搭伴，愿意出三成利。\n"路上不太平，"她补了一句，"但我带的人手够。"',
     choices:[
       { label:'应下，跟她一起走一趟', eff:{ money:-30, network:5 }, job:'商队的货', due:3, flag:{ 契商:true }, res:'你把货装上她的车，按了三成利的契。\n她把一枚铜牌塞给你：路上有人问，就亮这个。' },
@@ -4432,7 +4444,7 @@ const CHAIN_EVENTS = [
     choices:[
       { label:'雇镖师，走大路，快', eff:{ money:-90 }, q:3, flag:{ 契商备:true }, due:3, res:'六个镖师前后护着，一路没停。\n镖头收了银子，临走说了句：你这人，舍得。' },
       { label:'绕路，慢一点但稳', eff:{ money:-20, stamina:-8 }, q:2, flag:{ 契商备:true }, due:3, res:'绕了五天，路难走，人也累。\n可货一件没少。' },
-      { label:'照原路走，赌一把', check:{ stat:'luck', dc:50 },
+      { label:'照原路走，赌一把', check:{ stat:'luck', dc:50 }, mark:'赌过路',
         eff:{ money:20 }, q:4, flag:{ 契商备:true }, due:3, res:'一路平安。你后来才知道，那伙人那天去了别的道。',
         fail:{ eff:{ money:-120, stamina:-12 }, q:0, flag:{ 契商备:true, 遭劫:true }, due:3, res:'他们在山口等着。镖没保住，人也挨了两下。\n货丢了三成。' } }
     ] },
@@ -4464,12 +4476,12 @@ const CHAIN_EVENTS = [
     ] },
 
   /* ---------- 三、盐引三批 ---------- */
-  { id:'yc1', t:'有人分盐引', ch:'要事', age:[26,62], cond:s=>!s.flag.契盐 && !s.flag.契盐完 && !s.flag.盐商,
+  { id:'yc1', t:'有人分盐引', ch:'要事', pri:4, age:[26,62], cond:s=>!s.flag.契盐 && !s.flag.契盐完 && !s.flag.盐商,
     text:'有人拿着一纸盐引上门，说这一批分三趟走，问你要不要占一份。\n"盐是官营，"他说得很轻，"所以才有这个价。"\n你知道这话的意思——这事不是生意，是赌。',
     choices:[
       { label:'占一份。三趟走完，够我吃十年', eff:{ money:-80, fame:2 }, job:'盐引三批', due:3, flag:{ 契盐:true }, res:'你压了八十两在一纸引子上。\n那一夜你睡得不实。' },
       { label:'占一小份，试试水', eff:{ money:-40, wit:3 }, job:'盐引三批', due:3, flag:{ 契盐:true, 盐小份:true }, res:'你只压了四十两。\n他说：东家谨慎。你说：命只有一条。' },
-      { label:'不碰。盐字头上是把刀', eff:{ wit:5, money:5 }, res:'他把引子收回去，笑了笑：懂规矩的人不多。' }
+      { label:'不碰。盐字头上是把刀', eff:{ wit:5, money:5 }, mark:'避盐', res:'他把引子收回去，笑了笑：懂规矩的人不多。' }
     ] },
 
   { id:'yc2', t:'第一批回来了', ch:'商道', age:[26,64], cond:s=>!!s.flag.契盐 && !s.flag.契盐备 && s.turn>=(s.jobDue||0),
@@ -4479,7 +4491,7 @@ const CHAIN_EVENTS = [
       { label:'不换，走原路，赌巡盐的走了', check:{ stat:'luck', dc:52 },
         eff:{ money:40 }, q:3, flag:{ 契盐备:true }, due:3, res:'船顺水而下，一路无阻。\n押船的人松了口气，说：东家命硬。',
         fail:{ eff:{ money:-130, fame:-12 }, q:0, flag:{ 契盐备:true, 盐被查:true }, due:3, res:'船在关口被截了。盐充公，人扣了三天。\n你花了钱把人领回来，什么也没说。' } },
-      { label:'把钱抽回来，剩下的不做了', eff:{ money:30, wit:4, fame:-6 }, flag:{ 契盐完:true, 退缩:true }, res:'你抽身了。\n押船的人看着你，什么也没说。这一行，从此没再找你。' }
+      { label:'把钱抽回来，剩下的不做了', eff:{ money:30, wit:4, fame:-6 }, flag:{ 契盐完:true, 退缩:true }, clearJob:true, res:'你抽身了。\n押船的人看着你，什么也没说。这一行，从此没再找你。' }
     ] },
 
   { id:'yc3', t:'第三批', ch:'商道', age:[26,66], cond:s=>!!s.flag.契盐备 && !s.flag.契盐完 && s.turn>=(s.jobDue||0),
@@ -4537,6 +4549,55 @@ const AFTER_EVENTS = [
     ] }
 ];
 EVENTS.push(...AFTER_EVENTS);
+
+/* ======================= 记忆回收 ======================= */
+/* 你做过的事，几年后会被人翻出来。不是报应，是「名声是活的」。 */
+const MEM_EVENTS = [
+  { id:'mr1', t:'席上有人提起', age:[26,72], once:true,
+    cond:s=>s.mem && s.mem.掺次货 !== undefined && s.turn >= s.mem.掺次货 + 4,
+    text:s=>{
+      const at = (s.mem || {}).掺次货;
+      const yrs = Math.max(1, s.age - (16 + (at === undefined ? 0 : at)));
+      return '县前街一位做南货的老掌柜办寿，席上人多。\n有人说起一桩旧事：' + yrs + ' 年前，有家字号给官面供的货里掺了次品，被退了单，赔了脸面。\n他一边说一边往四下看，最后把眼睛落在你身上："好像……就是东家您？"';
+    },
+    choices:[
+      { label:'认了。是我做的，不赖', eff:{ fame:8, wit:4, network:4 }, res:'席上静了一下。\n老掌柜先笑了：敢认的人不多。他端起酒，跟你碰了一下。\n那之后，这条街上有人说你"有担当"——也有人说你"有前科"。' },
+      { label:'笑着说：那回是我，赔了不少', eff:{ fame:12, money:-10 }, res:'你把当年怎么赔、怎么被退货讲了一遍，末了说：这行里，掺一次就记一辈子。\n满桌人都点头。这话比什么都能立信。' },
+      { label:'不认。哪有这事', eff:{ fame:-8, wit:2, luck:-4 }, res:'你笑着把话岔开。\n老掌柜也笑，不再提。可散席的时候，没人来跟你道别。' }
+    ] },
+
+  { id:'mr2', t:'当年那张单', age:[30,72], once:true,
+    cond:s=>s.mem && s.mem.拒官单 !== undefined && s.turn >= s.mem.拒官单 + 5,
+    text:'户房的人又来了。这回不是下单，是来"问问"。\n"当年你不接我们的单，"他慢慢说，"后来接的那家，货出了问题，赔进去半副身家。"\n他看着你：你是怎么看出这活不能接的？',
+    choices:[
+      { label:'说实话：我没看出来，只是不想被牵住', eff:{ wit:6, network:8, fame:4 }, res:'他愣了很久，然后笑了：不想被牵住——这话我记下了。\n从此他在衙门里替你挡过两次事。', flag:{ 户房旧识:true } },
+      { label:'说个场面话：官面的活，赔进去的是命', eff:{ network:4, fame:2 }, res:'他点点头，说：也是。\n话说到这儿就散了，从此两不相干。' },
+      { label:'借此要个方便：以后查账，先提一句', check:{ stat:'network', dc:50 },
+        eff:{ network:12, money:20 }, flag:{ 户房旧识:true }, res:'他想了想，说：能提一句的时候，我提。\n这句承诺，后来值过几百两。',
+        fail:{ eff:{ fame:-6 }, res:'他脸一沉：这话也能说？\n往后三年，你的账查得最细。' } }
+    ] },
+
+  { id:'mr3', t:'同路的人', age:[28,72], once:true,
+    cond:s=>s.mem && s.mem.赌过路 !== undefined && s.turn >= s.mem.赌过路 + 4,
+    text:'有个跑货的找上门，说想搭你的路子走一趟。\n他说得很直白：听说你胆子大，敢走险道。\n"我要的就是敢走的人。"',
+    choices:[
+      { label:'应下。敢走的人，机会也多', eff:{ money:80, network:6, stamina:-6 }, res:'这一趟走成了。\n分账时他多给了一成，说：跟你走，心里有底。', flag:{ 险路客:true } },
+      { label:'应下，但先说明白：出事先保人', eff:{ network:10, fame:6 }, res:'他听完，反倒更信你。\n"先保人"这三个字，在道上比契约重。', flag:{ 险路客:true } },
+      { label:'推了。上回是运气好，不是本事', eff:{ wit:6, luck:4 }, res:'他有点意外，随即笑了：难得听见有人这么说自己。\n他走时说：下回还找你。' }
+    ] },
+
+  { id:'mr4', t:'盐案', age:[32,74], once:true,
+    cond:s=>s.mem && s.mem.避盐 !== undefined && s.turn >= s.mem.避盐 + 6,
+    text:'城里出了大案：一桩私盐的事，牵进去七家字号，两家抄没。\n查案的差役从你门口过了三趟，没进来。\n后来才知道，是当年那位拿引子的人，替你说了句话："这家没沾过。"',
+    choices:[
+      { label:'备一份礼，去谢那个人', eff:{ money:-40, network:10, fame:4 }, res:'他收下了礼，只说了句：你没沾，我才敢说。\n往后你才明白——当年那一句"不碰"，救的是今天的门。', flag:{ 盐案清白:true } },
+      { label:'什么也不做，把门关紧', eff:{ wit:5, luck:6 }, res:'你关了三天门，把账重抄了一遍。\n第四天开门，街上已经没人再提这事。' },
+      { label:'借这个机会，把盐的路接下来', check:{ stat:'luck', dc:55 },
+        eff:{ money:220, fame:8 }, flag:{ 盐商:true }, res:'七家倒了，路空出来了。你伸手接住。\n钱来得快，只是从此夜里，门要顶三道。',
+        fail:{ eff:{ money:-120, fame:-14, luck:-6 }, res:'你伸手太快，被人看见了。\n罚银、扣货、写了保状——当年躲过的刀，这回自己撞上去。' } }
+    ] }
+];
+EVENTS.push(...MEM_EVENTS);
 /* ======================= 关键事件变体 ======================= */
 /* 同一件事，在不同地界／气运／家业下读起来不一样。
    做法：不动原事件，只在外层套一个 text 覆盖层，原值作兜底。 */
