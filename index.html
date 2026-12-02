@@ -2225,9 +2225,10 @@ function drawTalents(){
 /* ======================= 判定 ======================= */
 function checkProb(c, s){
   if(!c.check) return null;
-  // 属性是主因，气运只做小幅修正（免得玩家觉得全靠运气）
-  const v = s[c.check.stat] + (s.luck - 50) * 0.25;
-  return Math.round(clamp(50 + (v - c.check.dc) * 1.55, 5, 95));
+  // 属性是绝对主因：属性与难度相差 10 点，成算就差近两成；
+  // 气运只留一点点修正，避免玩家觉得成败全靠运气
+  const v = s[c.check.stat] + (s.luck - 50) * 0.12;
+  return Math.round(clamp(50 + (v - c.check.dc) * 1.9, 5, 95));
 }
 const STAT_NAME = { money:'银钱', fame:'声望', stamina:'体力', network:'人脉', wit:'才学', luck:'气运' };
 
@@ -2635,9 +2636,9 @@ function choose(ev, i){
   if(branch.boost){ S.boost = Math.min(24, (S.boost||0) + branch.boost); }
   if(branch.kid) addKid();
 
-  // 铺子流水：才学与人脉会变成日常营收
+  // 铺子流水：才学与人脉会变成日常营收（属性占比提高）
   const tr = TRADES.find(x=>x.id===S.trade) || TRADES[0];
-  const income = 3 + Math.floor((S.wit + S.network) / 22) + Math.floor((S.boost||0) * 0.6) + tr.inc;
+  const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6) + tr.inc;
   S.money += income;
 
   // 时代压力：四境真正影响生意，而不是只当背景旁白
