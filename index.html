@@ -1039,7 +1039,7 @@ const EVENTS = [
       { label:'给他银子，让他自己走', eff:{ money:-30, network:5 }, res:'他拿了银子，翻墙走了。后来听说他死在邻县。' },
       { label:'报官，换一个清白', eff:{ money:40, fame:8, network:-10 }, res:'官差赏了你四十两。街面上从此说：那家东家，心是铁的。' }
     ] },
-  { id:'n33', t:'万宝斋的账', ch:'支线', age:[30,40], cond:s=>!!s.flag.万宝斋同心,
+  { id:'n33', t:'万宝斋的账', ch:'支线', age:[30,40], cond:s=>!!s.flag.万宝斋同心 || ((s.rel||{})['对门掌柜']||0)>=3,
     text:'万宝斋的东家要回乡了，把账本推到你面前：这五年，我们谁也没负谁。\n他说：这家店，你接了吧。',
     choices:[
       { label:'接下，把他的股份折成银子给他', eff:{ money:-120, fame:12, network:8 }, res:'你给足了银子。他上船前回头说：这辈子跟你合伙，是我最赚的一笔。', flag:{ 吞并万宝斋:true }, boost:5 },
@@ -2910,7 +2910,8 @@ function packHouse(s){
   for(const k in s.flag){
     const ks = String(k);
     if(ks.startsWith('字号:') || ks.startsWith('家训') ||
-       ['善名','信义','旧账','官商','业大','把柄','盐商','皇商候选','旧友','仇家'].includes(ks)){
+       ['善名','信义','旧账','官商','业大','把柄','盐商','皇商候选','旧友','仇家',
+        '老伙计','交印','生死交','南街分号','修桥','族学开','义仓','大善'].includes(ks)){
       keep[ks] = s.flag[k];
     }
   }
@@ -2933,6 +2934,14 @@ function beginHouse(h){
   S.network = clamp(Math.round((h.network || 0) * 0.20), 0, 100);
   S.wit     = clamp(Math.round((h.wit || 0) * 0.15) + 5, 0, 100);
   Object.assign(S.flag, h.flags || {});
+  // 旧人还在：传下来的不只是钱，还有一个知道你爹怎么做事的人
+  if(h.flags && (h.flags['老伙计'] || h.flags['交印'] || h.flags['生死交'])){
+    S.rel = S.rel || {};
+    S.rel['老伙计'] = 3;
+    S.network = clamp(S.network + 6, 0, 100);
+    hireStaff('clerk');
+    S.history.push({ age: START_AGE, t: '旧人', c: '上代老掌柜的人，还在柜上' });
+  }
   if(h.shopName){
     S.flag['字号:' + h.shopName] = true;
     S.houseName = h.shopName;
@@ -3863,6 +3872,46 @@ const HR_EVENTS = [
     ] }
 ];
 EVENTS.push(...HR_EVENTS);
+
+/* ======================= 老伙计 · 个人线 ======================= */
+/* 一个人跟你几十年：替他办婚事、他要自立、乱世里替你守店、最后他送走你。
+   这条线会给「老伙计」标记，第二世继承时，他的后人还在铺子里。 */
+const PARTNER_EVENTS = [
+  { id:'st6', t:'他要娶亲', ch:'支线', age:[24,52], once:false,
+    cond:s=>(s.staff||[]).length>=1 && !s.flag.老伙计,
+    text:'跟了你八年的那个伙计要娶亲了。\n女方家要二十两聘礼，他攒了六年，还差一半。\n他没开口，是你先看出来的——他这几天算账总走神。',
+    choices:[
+      { label:'替他添上，还送他一副铺盖', eff:{ money:-20, network:6, fame:4 }, res:'他推了三次，最后还是收下了，红着脸说：东家，我记住了。\n成亲那天他把你请到上席，敬了一杯，手一直在抖。', flag:{ 老伙计:true } },
+      { label:'借他，让他按月还', eff:{ money:-20, network:4, wit:2 }, res:'他按了手印，认认真真鞠了一躬。\n往后每个月他都会把钱放在柜上，一文不少。', flag:{ 老伙计:true } },
+      { label:'不添。婚事是他自己的事', eff:{ wit:2 }, res:'他点点头，说他自己想办法。\n后来那门亲事成了，只是娶得比原定晚了两年。' }
+    ] },
+
+  { id:'st7', t:'他想自己开一间', ch:'支线', age:[32,60], once:false,
+    cond:s=>!!s.flag.老伙计,
+    text:'他跟你说了整整一个晚上。\n他说想在南街开一间自己的铺子，不大，够养家就行。\n说到最后他低着头：东家，我不是嫌这里不好。',
+    choices:[
+      { label:'放他走，还给他一笔开张的本钱', eff:{ money:-120, network:12, fame:10 }, res:'你送了他五十两，还有两箱货。\n他的铺子开在南街，招牌上写着自己的姓。逢年过节，他必来一趟。', flag:{ 南街分号:true } },
+      { label:'留他，许他分号一成的股', eff:{ money:-40, network:6, wit:4 }, res:'他愣了很久，最后说：那我就不走了。\n后来那间南街的铺子，还是开了——挂的是你的字号。', flag:{ 南街分号:true } },
+      { label:'不放。他走了我这边撑不住', eff:{ money:10, network:-8, fame:-4 }, res:'他沉默了很久，说：我明白了。\n他留下来了，可从那以后，他做事还是那么利落，只是不再多说一句话。' }
+    ] },
+
+  { id:'st8', t:'乱世里他守着店', ch:'支线', age:[52,72], cond:s=>!!s.flag.老伙计,
+    text:'兵事烧到城外那几天，铺子关了七天。\n第八天你去看，门是开的，他一个人坐在柜后，眼睛红肿。\n他说：我怕有人来搬东西，就守着。夜里也守着。',
+    choices:[
+      { label:'什么也不说，先给他倒一碗热酒', eff:{ money:-10, fame:8, luck:6 }, res:'他捧着碗，手抖了一下，忽然就哭了。\n他说：东家，跟了你这些年，值。', flag:{ 生死交:true } },
+      { label:'给他一笔重赏，当着全铺子的面', eff:{ money:-60, fame:12, network:6 }, res:'你把银子放在柜上，说：这一份，是替这家字号谢你。\n铺子里年轻人看他的眼神都不一样了。', flag:{ 生死交:true } },
+      { label:'记他一功，往后再说', eff:{ wit:3, network:2 }, res:'他点点头，说：应该的。\n那年冬天他病了半个月，谁也没告诉。' }
+    ] },
+
+  { id:'st9', t:'他还在', ch:'晚年', age:[66,75], cond:s=>!!s.flag.老伙计,
+    text:'你老了，走不动了。铺子里的事，多半是他在管。\n今天他端着一碗汤进来，站在床边，忽然说了一句：\n东家，你不用担心。这店，我看着。',
+    choices:[
+      { label:'把印交给他', eff:{ fame:12, network:8, luck:8 }, res:'你把那方印放到他手里，说了三个字：交给你。\n他握着印，站了很久，最后说：我这一辈子，就做这一件事。', flag:{ 交印:true } },
+      { label:'让他把孩子们叫来，当众交代', eff:{ fame:10, wit:4 }, res:'孩子们站在床前，你一句一句说清了账、说清了人。\n他站在最边上，一直没说话，直到最后才应了一声：记下了。', flag:{ 交印:true } },
+      { label:'什么也不说，只是笑了笑', eff:{ luck:5 }, res:'他看懂了，把汤放下，替你掖了掖被角。\n窗外那棵槐树，叶子又绿了一层。' }
+    ] }
+];
+EVENTS.push(...PARTNER_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
