@@ -2495,6 +2495,51 @@ function hud(){
   </div>`;
 }
 
+/* ======================= 图鉴（人间册） ======================= */
+function renderCodex(){
+  phase = 'cover';
+  const got = loadArr(K_END), ach = loadArr(K_ACH);
+  const bar = (n,t)=>`<div style="height:5px;background:var(--line);border-radius:3px;margin:7px 0 12px;overflow:hidden">
+      <i style="display:block;height:100%;width:${t?Math.round(n/t*100):0}%;background:linear-gradient(90deg,#c9a227,#b6453a)"></i></div>`;
+  const rankName = { 甲:'甲 · 难得', 乙:'乙 · 少见', 丙:'丙 · 寻常', 丁:'丁 · 平淡', 终:'终 · 命数' };
+  const byRank = {};
+  ENDINGS.forEach(e=>{ (byRank[e.rank] = byRank[e.rank] || []).push(e); });
+  const endHtml = ['甲','乙','丙','丁','终'].filter(r=>byRank[r]).map(r=>{
+    const arr = byRank[r], done = arr.filter(e=>got.includes(e.id)).length;
+    return `<div class="t" style="margin-top:14px"><span>${rankName[r]||r}</span><span>${done} / ${arr.length}</span></div>`
+      + bar(done, arr.length)
+      + `<div class="list">${arr.map(e=>`<span class="it ${got.includes(e.id)?'got':''}" title="${e.epi}">${got.includes(e.id)?e.n:'？'}</span>`).join('')}</div>`;
+  }).join('');
+
+  const cats = {};
+  ACHIEVEMENTS.forEach(a=>{ const k = a.cat || '旧册'; (cats[k] = cats[k] || []).push(a); });
+  const achHtml = Object.keys(cats).map(k=>{
+    const arr = cats[k], done = arr.filter(a=>ach.includes(a.id)).length;
+    return `<div class="t" style="margin-top:14px"><span>${k}</span><span>${done} / ${arr.length}</span></div>`
+      + bar(done, arr.length)
+      + `<div class="list">${arr.map(a=>`<span class="it ${ach.includes(a.id)?'got':''}" title="${a.d}">${ach.includes(a.id)?a.n:'？'}</span>`).join('')}</div>`;
+  }).join('');
+
+  app.innerHTML = `
+    <div class="ending fade" style="padding-bottom:44px">
+      <div class="rank">图 鉴 · 已 录</div>
+      <h2>人间册</h2>
+      <div class="epi">结局 ${got.length} / ${ENDINGS.length}　·　成就 ${ach.length} / ${ACHIEVEMENTS.length}</div>
+      ${bar(got.length, ENDINGS.length)}
+      <div class="chap">
+        <div class="t"><span>结局</span><span>按稀有度</span></div>
+        ${endHtml}
+      </div>
+      <div class="chap" style="margin-top:22px">
+        <div class="t"><span>成就</span><span>按类</span></div>
+        ${achHtml}
+      </div>
+      <button class="btn primary" id="back" style="margin-top:22px">回 到 封 面</button>
+    </div>`;
+  document.getElementById('back').onclick = ()=>{ sfx.page(); renderCover(); window.scrollTo(0,0); };
+  window.scrollTo(0,0);
+}
+
 /* ======================= 首页 ======================= */
 function renderCover(){
   phase = 'cover';
@@ -2536,17 +2581,12 @@ function renderCover(){
       <button class="btn primary" id="toTalent" disabled>还 差 几 步</button>
       ${saved?`<button class="btn ghost" id="contBtn">继续上回 · ${saved.originName} ${saved.age} 岁</button>`:''}
 
-      ${got.length?`<div class="chap">
-        <div class="t"><span>结局图鉴</span><span>${got.length} / ${ENDINGS.length}</span></div>
-        <div class="list">${ENDINGS.map(e=>`<span class="it ${got.includes(e.id)?'got':''}">${got.includes(e.id)?e.n:'？'}</span>`).join('')}</div>
-      </div>`:''}
-      ${ach.length?`<div class="chap">
-        <div class="t"><span>成就</span><span>${ach.length} / ${ACHIEVEMENTS.length}</span></div>
-        <div class="list">${ACHIEVEMENTS.map(a=>`<span class="it ${ach.includes(a.id)?'got':''}" title="${a.d}">${ach.includes(a.id)?a.n:'？'}</span>`).join('')}</div>
-      </div>`:''}
+      <button class="btn ghost" id="codex" style="letter-spacing:3px">图 鉴 · 结局 ${got.length}/${ENDINGS.length} · 成就 ${ach.length}/${ACHIEVEMENTS.length}</button>
       <div class="foot">进度自动保存在本机浏览器 · 无需联网 · 无广告 · 无内购</div>
     </div>`;
 
+  const cx = document.getElementById('codex');
+  if(cx) cx.onclick = ()=>{ sfx.page(); renderCodex(); };
   const goBtn = document.getElementById('toTalent');
   function refresh(){
     const ok = pickedOrigin && pickedGender && pickedTrade;
