@@ -445,7 +445,7 @@ const EVENTS = [
       { label:'收下他，管饭不给工钱', eff:{ money:-7, network:5, stamina:-4 }, res:'他叫阿石。搬货、跑腿、看铺子，一声不吭。\n你后来才知道他识字——是在他把你写错的账悄悄改对以后。', flag:{ 阿石:true } },
       { label:'赶走，铺子门口不能躺人', eff:{ fame:-3, wit:1 }, res:'他走了，回头看了你一眼。\n那一眼你记了很多年。后来每逢有人在你门口乞讨，你都会想起那双没有鞋的脚。' }
     ] },
-  { id:'e04', t:'媒人上门', ch:'', age:[18,22], cond:s=>s.gender==='f',
+  { id:'e04', t:'媒人上门', ch:'', age:[18,22], cond:s=>s.gender==='f' && !s.flag.已婚 && !s.flag.赘婿,
     text:'媒婆带着一对金镯子来，说城东米行东家想娶你，"过了门就不必在外头抛头露面了"。\n她笑得很好看，金镯子却很沉。',
     choices:[
       { label:'婉拒，铺子刚有起色', eff:{ fame:-2, wit:3, stamina:-3 }, res:'"女子抛头露面，成何体统"这话你听了太多遍。你把镯子推回去了。' },
@@ -1559,7 +1559,7 @@ const EVENTS = [
       { label:'立刻改换门庭，投新官', eff:{ money:-50, network:10, fame:-4 }, res:'新官的幕僚收了你五十两。\n你安全了，只是街面上有人说：那位东家，风往哪吹往哪倒。', flag:{ 新靠山:true } },
       { label:'闭门谢客，等风头过去', eff:{ money:-30, stamina:6, wit:4 }, res:'你把铺子关了两个月，只留一扇小门。\n风头过去时，你的对手已经倒了三个。' }
     ] },
-  { id:'w12', t:'兵事', ch:'时局', age:[62,75],
+  { id:'w12', t:'兵事', ch:'时局', age:[62,90],
     text:'北境破了关，胡骑南下三百里。府城开始戒严，粮价一日三涨。\n官府贴了告示：凡商户，按户等输军需。\n夜里能听见城门那边在敲锣。',
     choices:[
       { label:'出钱出粮，只求城不破', eff:{ money:-120, fame:18, network:8 }, res:'你捐了一百二十两和三百石粮。\n城没破。乱平之后，官府在城门口立了块碑，你的名字在第二排。', flag:{ 输军:true } },
@@ -1670,14 +1670,14 @@ const EVENTS = [
       { label:'不办，把钱捐给慈幼局', eff:{ money:-60, fame:14, luck:8 }, res:'你把寿宴的钱换成了米和棉衣。\n孩子们不太高兴，但那天下午院里来了三十几个孩子，喊你"婆婆/公公"。', flag:{ 大善:true } },
       { label:'只和家人吃一顿饭', eff:{ stamina:8, fame:4, money:-10 }, res:'四菜一汤。孙儿把汤洒了一桌。\n你觉得这样最好。' }
     ] },
-  { id:'v02', t:'老病', ch:'晚年', age:[60,75], cond:s=>s.stamina<55,
+  { id:'v02', t:'老病', ch:'晚年', age:[60,90], cond:s=>s.stamina<55,
     text:'这回病得重。郎中把脉把了很久，最后说：气血两亏，得静养。\n铺子里的事，你已经三个月没管了。',
     choices:[
       { label:'彻底交出去，安心养病', eff:{ stamina:22, money:-30, fame:4 }, res:'你把钥匙、账本、印章一样一样交出去。交完那天，睡了整整两天。\n醒来时，窗外的树已经绿了。', flag:{ 交班:true } },
       { label:'撑着处理，不能放手', eff:{ stamina:-18, money:40, fame:5 }, res:'你让人把账本搬到床边，一笔一笔看。\n郎中摇头：这样下去，撑不过三年。' },
       { label:'请名医，吃药养着', eff:{ stamina:12, money:-100, fame:2 }, res:'一百两的药。你吃了半年，能下床走动了。\n只是每到阴天，骨头里还是疼。' }
     ] },
-  { id:'v03', t:'旧人走了', ch:'晚年', age:[58,75],
+  { id:'v03', t:'旧人走了', ch:'晚年', age:[58,90],
     text:'跟了你四十年的老伙计走了。他死在铺子后头那间小屋里，脸上还带着笑。\n他一生没成家，把你的事当成自己的事。',
     choices:[
       { label:'给他办丧事，披麻戴孝', eff:{ money:-30, fame:12, network:6 }, res:'主家给仆役披麻，全城都来看。\n有人在人堆里说：这东家，值得跟。', flag:{ 厚葬:true } },
@@ -1691,42 +1691,42 @@ const EVENTS = [
       { label:'交给孩子，家业不能外流', eff:{ fame:6, network:4, money:10 }, res:'孩子接了，第一年就把三家分号关了两家。\n你在后堂看着，什么也没说。', flag:{ 传子:true } },
       { label:'一分为二，孩子拿股，徒弟管事', eff:{ fame:12, wit:8, network:6 }, res:'你把账分得清清楚楚。\n此后二十年，那间铺子没倒。', flag:{ 分权:true } }
     ] },
-  { id:'v05', t:'施义地', ch:'晚年', age:[62,75],
+  { id:'v05', t:'施义地', ch:'晚年', age:[62,90],
     text:'城外的乱葬岗满了。里正来求：能不能买一块地，给穷人家埋人。\n一亩地二十两，买十亩。',
     choices:[
       { label:'买十亩，再修一道围墙', eff:{ money:-220, fame:20, luck:8 }, res:'义地修起来了，立了碑。\n此后每年清明，那里都有人烧纸。有些人不认识你，但记得这块地。', flag:{ 义地:true } },
       { label:'买三亩，尽力而为', eff:{ money:-70, fame:10 }, res:'三亩，够用三年。' },
       { label:'不买，这不是商户该管的事', eff:{ money:5, fame:-6 }, res:'里正走了。那年冬天，乱葬岗上的野狗很多。' }
     ] },
-  { id:'v06', t:'最后一个对手', ch:'晚年', age:[62,75],
+  { id:'v06', t:'最后一个对手', ch:'晚年', age:[62,90],
     text:'当年跟你争了半辈子的那个人，也老了。\n他托人带话：想见一面。',
     choices:[
       { label:'去见他，喝最后一杯', eff:{ stamina:-6, fame:8, network:6, money:-8 }, res:'两个老人坐在茶馆里，谁也没提当年的事。\n临走时他说：这条街上，就剩我们两个了。', flag:{ 和解:true } },
       { label:'不见，都过去了', eff:{ wit:4, stamina:3 }, res:'你回了话：不见。\n三个月后他死了。你去送了花圈，站在最后面。' },
       { label:'去，把当年那笔账算清楚', eff:{ money:30, fame:-4, stamina:-6 }, res:'你把三十年前那笔货的事翻出来。他听完，笑了：你还记着呢。' }
     ] },
-  { id:'v07', t:'族中后辈', ch:'晚年', age:[60,75],
+  { id:'v07', t:'族中后辈', ch:'晚年', age:[60,90],
     text:'族里送来两个孩子，说是"聪明，想跟你学做事"。\n你知道他们打的是什么主意——盯着你的铺子。',
     choices:[
       { label:'收下，一视同仁地教', eff:{ money:-20, network:8, fame:8, wit:4 }, res:'你教他们看账、识人、谈价。\n其中一个后来真的成了气候，另一个偷了你的方子跑了。', flag:{ 教后辈:true } },
       { label:'收下，但只教皮毛', eff:{ network:4, wit:2, fame:2 }, res:'他们学了半年，觉得没意思，走了。' },
       { label:'不收，我的东西我自己给', eff:{ fame:-4, wit:5 }, res:'你把两个孩子送了回去。族里从此没人再来。' }
     ] },
-  { id:'v08', t:'旧衣裳', ch:'晚年', age:[65,75],
+  { id:'v08', t:'旧衣裳', ch:'晚年', age:[65,90],
     text:'收拾箱底，翻出一件旧棉袄。\n袖口磨破了，补过三次。那是你十六岁那年，自己缝的。',
     choices:[
       { label:'穿上它，出门走一圈', eff:{ stamina:6, fame:6, luck:8 }, res:'街上的人看着你，没人敢笑。\n你走到西市墙根，站了一会儿。' },
       { label:'收起来，留给孙辈看', eff:{ wit:6, fame:4 }, res:'你跟孙儿说：这件衣裳，比你爹的年纪还大。\n他们不信。', flag:{ 旧棉袄:true } },
       { label:'烧了', eff:{ wit:4, stamina:4, luck:4 }, res:'火很小。你看着它烧完，觉得心里空了一块。' }
     ] },
-  { id:'v09', t:'一场大水', ch:'晚年', age:[64,75],
+  { id:'v09', t:'一场大水', ch:'晚年', age:[64,90],
     text:'江堤决了。水漫进城里，你铺子的一楼全泡了。\n水退之后，满街都是淤泥和哭声。',
     choices:[
       { label:'先帮着街坊清淤，自家放后头', eff:{ stamina:-16, fame:18, network:10, money:-40 }, res:'你在街上铲了七天泥。\n自家的货泡烂了一半，可这条街的人都记得你。', flag:{ 抗灾:true } },
       { label:'先抢自己的货', eff:{ money:-20, stamina:-12, fame:-6 }, res:'货抢出了一半。隔壁的老太太在门口哭，你没顾上。' },
       { label:'出钱雇人清，两头都顾', eff:{ money:-80, fame:12, network:6 }, res:'你雇了三十个流民，先清街，再清铺子。\n工钱给得比市价高两成。', flag:{ 抗灾:true } }
     ] },
-  { id:'v10', t:'最后一个春天', ch:'晚年', age:[68,75], cond:s=>s.kids.length>=1 || !!s.flag.孙,
+  { id:'v10', t:'最后一个春天', ch:'晚年', age:[68,90], cond:s=>s.kids.length>=1 || !!s.flag.孙,
     text:s=>'你已经很久不出门了。铺子的事早交给别人，日子缩成这一间屋子、一个院子。\n这天阳光很好，院里那棵石榴树开了满树的花，红得有些扎眼。\n'+(s.kids[0]?s.kids[0].n:'孙儿')+'的孩子趴在你的膝头，仰着脸问：'+(s.gender==='f'?'婆婆':'公公')+'，你这辈子，后悔过吗？',
     choices:[
       { label:'"后悔过。但不多。"', eff:{ fame:10, wit:8 }, res:'你想了很久才回答。\n孩子没听懂，跑开去追蝴蝶了。风把花瓣吹进来几片，落在你手背上。' },
@@ -1735,70 +1735,70 @@ const EVENTS = [
     ] },
 
   /* ---------- 日常（可重复） ---------- */
-  { id:'d1', t:'寻常一日', ch:'日常', age:[16,75], once:false,
+  { id:'d1', t:'寻常一日', ch:'日常', age:[16,90], once:false,
     text:'没有大事发生。开市、点货、算账、收摊。\n街上的声音一成不变：卖炭的吆喝、隔壁磨刀的砂轮、庙里断断续续的钟。\n账本上的数字比去年厚了一点。你翻到最后一页，看了看那个总数，又合上了。',
     choices:[
       { label:'多守一个时辰的摊', eff:{ money:12, stamina:-7 }, res:'多做了四单生意，也多在冷风里站了一个时辰。\n收摊的时候，街上只剩灯笼还亮着，风把灯影吹得晃来晃去。' },
       { label:'回家读书', eff:{ wit:4, stamina:3 }, res:'《货殖列传》你抄了三遍，抄到"贵出如粪土，贱取如珠玉"那一句，笔停了一下。\n这话你早就懂，只是一直做不到。' },
       { label:'请同行喝酒，混个脸熟', eff:{ money:-8, network:6 }, res:'酒桌上听来三条消息，两条是假的。\n真的那条，你第二天一早就去办了。' }
     ] },
-  { id:'d2', t:'雨天', ch:'日常', age:[16,75], once:false,
+  { id:'d2', t:'雨天', ch:'日常', age:[16,90], once:false,
     text:'下了一整天雨，街上没什么人。你把铺门半掩着，坐在柜后打算盘。\n檐水连成一条线，砸在青石板上，溅起的水气把门槛都打湿了。\n算珠碰到指节，声音闷闷的。',
     choices:[
       { label:'把去年的旧账重算一遍', eff:{ wit:3, money:6 }, res:'算出一笔被人多收了三十文的丝钱。\n三十文不多，你还是撑伞去了。对方愣了愣，从抽屉里数出三十个铜板，脸色很难看。' },
       { label:'给自己做一身新衣裳', eff:{ money:-9, fame:4, stamina:4 }, res:'镜子里的人，好像比去年精神一些。\n你多看了两眼，忽然有点不好意思，把镜子翻了过去。' },
       { label:'睡一个长觉', eff:{ stamina:11, money:-2 }, res:'很久没睡这么沉了。\n醒来时雨停了，天已经黑透，你一时分不清是清晨还是傍晚。' }
     ] },
-  { id:'d3', t:'同行请酒', ch:'日常', age:[17,75], once:false,
+  { id:'d3', t:'同行请酒', ch:'日常', age:[17,90], once:false,
     text:'布行的老周做寿，摆了三桌。席上酒过两巡，有人忽然问：你一个女人家，图什么？\n满桌都停了筷子，等着听。',
     choices:[
       { label:'"图我自己的名字。"敬他一杯', eff:{ fame:5, network:3, stamina:-5 }, res:'满桌安静了一下，然后有人大声叫好。\n老周举杯说：这话我记下了。后来他真记了很多年。' },
       { label:'笑着糊弄过去', eff:{ network:4, wit:1 }, res:'酒照喝，话不接。\n这一桌的人情，你收了一半，另一半留在了那句没答的话里。' },
       { label:'借机谈一笔生意', eff:{ money:16, network:2, fame:-2 }, res:'寿宴上谈买卖，老周脸色不好看，但单子签了。\n散席时他拉住你说：下回别在我寿宴上谈。你说：下回不在你寿宴上谈。' }
     ] },
-  { id:'d4', t:'一碗馄饨', ch:'日常', age:[16,75], once:false,
+  { id:'d4', t:'一碗馄饨', ch:'日常', age:[16,90], once:false,
     text:'收摊晚了，巷口的馄饨摊还没收。老板认得你，没问就给你多加了一勺猪油。\n汤面上浮着一层油花，热气糊住了眼睫。',
     choices:[
       { label:'吃，慢慢地吃', eff:{ stamina:8 }, res:'热汤下肚，觉得什么都还能再撑一撑。\n老板在旁边洗碗，说：这年头，能坐下来吃完一碗馄饨的人不多。' },
       { label:'打包回去，留到明早', eff:{ stamina:5, money:-2, wit:1 }, res:'第二天早上的馄饨坨成一团，你还是吃完了。\n一边吃一边想，省下的这两个铜板，到底省下了什么。' },
       { label:'多给两个铜板，请老板再下一碗给巷尾的老丐', eff:{ money:-4, fame:4 }, res:'老板愣了愣，笑了。\n那晚的巷子很暖。老丐接过碗的时候，说了句听不清的话。' }
     ] },
-  { id:'d5', t:'灯会', ch:'日常', age:[16,75], once:false,
+  { id:'d5', t:'灯会', ch:'日常', age:[16,90], once:false,
     text:'上元节，满城挂灯。街上人挤人，孩子骑在大人肩上看，笑声一阵一阵地涌过来。\n你的铺子难得开了夜市，门口挂两盏最便宜的纱灯。',
     choices:[
       { label:'支个摊卖灯笼，赚个热闹钱', eff:{ money:18, stamina:-8, fame:2 }, res:'一夜卖空。你手上被烫了三个泡。\n收摊时还剩最后一盏，你没卖，提回了家。' },
       { label:'关了店，自己也去看灯', eff:{ stamina:8, fame:2, money:-5 }, res:'你站在桥上看了很久。有人猜灯谜赢了一只兔子灯，塞到旁边小孩手里。\n你笑了，忽然想起自己也有很多年没看过灯了。' },
       { label:'请伙计们吃一顿', eff:{ money:-12, network:5, fame:3 }, res:'伙计们喝到脸红。\n有人说：跟着东家干，值。你低头喝了口酒，没接话。' }
     ] },
-  { id:'d6', t:'收账', ch:'日常', age:[18,75], once:false,
+  { id:'d6', t:'收账', ch:'日常', age:[18,90], once:false,
     text:'到了年底，欠账的几家该还了。有一家，男人病了，孩子在门口扫地。\n那孩子扫得很认真，把门槛底下的缝都扫了一遍。',
     choices:[
       { label:'照收，一分不少', eff:{ money:22, fame:-4 }, res:'钱收齐了。那女人从柜底摸出一个布包，一层一层打开。\n那孩子扫地的样子，你记了一路。' },
       { label:'免了他今年的账', eff:{ money:-8, fame:7 }, res:'他跪下来，你扶住了。\n第二年起，他每年第一个来还账，都是新的银子。' },
       { label:'让他明年用货抵', eff:{ money:8, network:4, wit:2 }, res:'他送来三石新米，米粒饱满。\n你让伙计按市价收了，多给了两文。' }
     ] },
-  { id:'d7', t:'庙会', ch:'日常', age:[16,75], once:false,
+  { id:'d7', t:'庙会', ch:'日常', age:[16,90], once:false,
     text:'城隍庙会，四乡的人都来了。摊子从庙门口摆到河边，卖糖人的、耍猴的、算命的，挤成一条河。\n香火的味道混着油炸的味道，飘了半条街。',
     choices:[
       { label:'去庙里上一炷香', eff:{ luck:8, money:-3 }, res:'香火很旺。你许的愿没说出口，只在心里念了一遍。\n抬头看城隍的脸，那张脸涂了金，看不出喜怒。' },
       { label:'摆个临时摊，一天顶三天', eff:{ money:22, stamina:-9 }, res:'一天卖了平时十天的货。\n收摊时腰都直不起来，数钱的手却很稳。' },
       { label:'看看别人的摊子，学点新花样', eff:{ wit:5, money:-6 }, res:'你看了半天，记下三种新奇的卖法。\n有个卖药的把嗓子喊哑了，一天卖的钱比你一个月多。' }
     ] },
-  { id:'d8', t:'老客闲聊', ch:'日常', age:[20,75], once:false,
+  { id:'d8', t:'老客闲聊', ch:'日常', age:[20,90], once:false,
     text:'一位老客坐在你铺子里喝了两盏茶，说了半个时辰的闲话——儿子不成器、米价又涨了、城东那家新开的铺子撑不过冬天。\n临走时他说：你这铺子，坐着舒服。',
     choices:[
       { label:'陪他聊完，茶钱不收', eff:{ network:6, fame:3, stamina:-3 }, res:'他后来带来了七八个朋友，都说：那家铺子待人有样子。\n你的茶钱，从此再没赚过，人也再没少过。' },
       { label:'客气地送客，回去算账', eff:{ money:8, wit:2 }, res:'他把茶钱压在杯底走了。\n你收杯子的时候才发现，底下还压着一张小纸条，写着一条行情。' },
       { label:'趁机问他对货色的看法', eff:{ wit:4, network:3 }, res:'他说了两句实话，很难听，但有用。\n"你这布，好是好，可惜买的人不识货。"你回去就把招牌换了个说法。' }
     ] },
-  { id:'d9', t:'年关', ch:'日常', age:[16,75], once:false,
+  { id:'d9', t:'年关', ch:'日常', age:[16,90], once:false,
     text:'腊月二十九。该结的账都结了，该发的工钱都发了。\n街上有人在放爆竹，孩子在抢没炸的哑炮。柜上剩的钱，刚好够过个年。',
     choices:[
       { label:'给每个伙计包一份红封', eff:{ money:-14, network:7, fame:4 }, res:'红封不厚，但每个人都笑了。\n有个小伙计把红封捏了一路，说要带回去给他娘。' },
       { label:'把钱留着，明年开春要用', eff:{ money:6, stamina:4 }, res:'你一个人守岁，吃了碗素面。\n外面的爆竹响到子时，你听着，忽然觉得这声音也没那么热闹。' },
       { label:'捐一半给巷子里的孤老', eff:{ money:-16, fame:9 }, res:'你挨家挨户送去的，天黑才走完。\n有一家老太太拉着你的手不放，说：我儿子要还在，也有你这么大了。' }
     ] },
-  { id:'d10', t:'春天', ch:'日常', age:[16,75], once:false,
+  { id:'d10', t:'春天', ch:'日常', age:[16,90], once:false,
     text:'开春了。河边的柳树发了新芽，街上的人多了起来，说话的声音也大了。\n一年的生意，往往在这一个月里定下大半。',
     choices:[
       { label:'把铺子重新粉一遍', eff:{ money:-12, fame:6, stamina:-4 }, res:'新漆的味道很难闻，熏得人眼睛发酸。\n但客人进门时眼睛亮了一下，这就够了。' },
@@ -1807,84 +1807,84 @@ const EVENTS = [
     ] },
 
   /* ---------- 晚年日常（56 岁以后，世界在变，人在旧） ---------- */
-  { id:'d11', t:'老花', ch:'日常', age:[52,75], once:false,
+  { id:'d11', t:'老花', ch:'日常', age:[52,90], once:false,
     text:'灯下看账，字开始重影。你把册子举远一点，再举远一点，才看清"四月十七"四个字。\n柜上那盏灯还是当年那盏，灯芯换了不知多少回。',
     choices:[
       { label:'配一副老花镜，钱不能省', eff:{ money:-12, wit:3, stamina:3 }, res:'铜丝镜架压得鼻梁发酸，可账上的字一下子都回来了。\n你戴上它看了半个时辰，忽然想笑：原来这些年，自己一直是眯着眼睛在算。' },
       { label:'让伙计念给你听', eff:{ network:4, wit:1, stamina:2 }, res:'小伙计念得磕磕巴巴，把"利"念成"梨"，把"赊"念成"除"。\n你没纠正他，只是把册子接了过来。' },
       { label:'不看了，账先搁着', eff:{ stamina:5, money:-6 }, res:'你把册子合上，摸了摸封面。这大概是二十年来第一次，账没有当天结清。' }
     ] },
-  { id:'d12', t:'讣告', ch:'日常', age:[50,75], once:false,
+  { id:'d12', t:'讣告', ch:'日常', age:[50,90], once:false,
     text:'布行的老周走了。讣告贴在巷口，字是新的，纸是旧的。\n你们认识了三十几年，吵过两回，喝过无数回酒。',
     choices:[
       { label:'去吊唁，上一份厚礼', eff:{ money:-20, fame:6, network:5, stamina:-4 }, res:'灵前他儿子给你磕头，你扶起来，说了句"你爹识货"。\n回来的路上你想：往后这条街上，认识你年轻时候样子的人，又少了一个。' },
       { label:'不去了，只送一副挽联', eff:{ money:-6, wit:2, fame:3 }, res:'你写了八个字：货真价实，人直口快。\n他儿子后来说，那是满堂挽联里最像他爹的一副。' },
       { label:'关门一天，一个人坐了坐', eff:{ stamina:8, luck:4 }, res:'你没去灵堂，也没开铺子。\n坐在柜后听完了一整天的雨，什么也没做。' }
     ] },
-  { id:'d13', t:'交柜', ch:'日常', age:[56,75], once:false, cond:s=>s.kids.length>=1 || !!s.flag.阿石,
+  { id:'d13', t:'交柜', ch:'日常', age:[56,90], once:false, cond:s=>s.kids.length>=1 || !!s.flag.阿石,
     text:'账本摊在桌上，钥匙摆在旁边。\n你已经很久没有力气从早站到晚了。谁来接这串钥匙，是个问题。',
     choices:[
       { label:'交给孩子，自己退到后院', eff:{ money:20, stamina:9, fame:4 }, res:'交出钥匙那天，你特意把柜台擦了一遍。\n第二天早上还是天不亮就醒了，坐在院子里听前面开门的声音，听了很久。', flag:{ 交柜:true } },
       { label:'交给老伙计，孩子另立门户', eff:{ network:8, money:10, stamina:6 }, res:'老伙计跪下磕了个头，说这辈子没白跟。\n你扶他起来，说：账要清，人要和。', flag:{ 交柜:true } },
       { label:'谁都不给，自己再撑几年', eff:{ stamina:-10, money:16, fame:3 }, res:'你把钥匙揣回怀里，第二天照常开门。\n只是从那天起，你在柜后放了一把椅子。' }
     ] },
-  { id:'d14', t:'火盆', ch:'日常', age:[58,75], once:false,
+  { id:'d14', t:'火盆', ch:'日常', age:[58,90], once:false,
     text:'入了冬，屋里冷。伙计给你端来一个火盆，炭是新买的，烧得通红。\n你把手伸过去烤，手背上的皮已经松了。',
     choices:[
       { label:'叫几个老伙计一起烤，说说话', eff:{ network:5, stamina:6, money:-6 }, res:'四五个人围着火盆，说的都是二三十年前的旧事。\n有人在里屋喊：东家，那年那船丝，你到底赔了多少？你说：不记得了。其实记得。' },
       { label:'一个人坐着，看炭火', eff:{ stamina:4, wit:3, luck:3 }, res:'炭烧到半夜，一层一层塌下去。\n你想起十六岁那年冬天，也是这样冷，只是那时候没有火盆。' },
       { label:'多买些炭，分给巷子里的老人', eff:{ money:-22, fame:8 }, res:'你让人一家一家送。有一家老太太推开门，问：是官府发的吗？\n送炭的伙计说：是西市那位东家。' }
     ] },
-  { id:'d15', t:'药罐', ch:'日常', age:[60,75], once:false,
+  { id:'d15', t:'药罐', ch:'日常', age:[60,90], once:false,
     text:'药罐在炉上咕嘟咕嘟响，一屋子苦味。\n郎中来了三趟，每趟都只说同样的话：少操心，多睡。',
     choices:[
       { label:'听话，把事都放下', eff:{ stamina:12, money:-10, wit:-2 }, res:'你把每天的账交给了别人，自己在院里晒太阳。\n一开始坐不住，三天以后，居然也能一坐一个下午。' },
       { label:'照旧操心，药加倍喝', eff:{ stamina:-6, money:14, fame:2 }, res:'药喝得比饭还准时，事一件没少管。\n郎中说你这是拿药吊着命往前赶。你说：赶一段是一段。' },
       { label:'换个郎中，试试别家的方子', eff:{ money:-26, luck:6, stamina:5 }, res:'新来的郎中不开药，只让你每天走三千步。\n你走了半个月，睡得比前十年都好。' }
     ] },
-  { id:'d16', t:'念书声', ch:'日常', age:[56,75], once:false, cond:s=>s.kids.length>=1,
+  { id:'d16', t:'念书声', ch:'日常', age:[56,90], once:false, cond:s=>s.kids.length>=1,
     text:'院子里有小孩在念书，念的是《千字文》，念错了一个字，被先生打了手心。\n哭声传到你这边来，你放下手里的东西，听了听。',
     choices:[
       { label:'过去看看，把孩子抱起来', eff:{ stamina:-4, luck:8, fame:3 }, res:'小手心红了一片。你说：错一个字，值得哭成这样？\n孩子抽抽搭搭地说：先生说，一个字错了，往后就都错了。你愣住了。' },
       { label:'让人送一碟点心过去', eff:{ money:-5, fame:4, network:2 }, res:'孩子一边哭一边吃，吃完又回去念了。\n先生后来跟你说：这孩子记性好，就是心浮。' },
       { label:'不管，让他们自己教', eff:{ stamina:3, wit:2 }, res:'你坐回去，继续做手里的事。\n院子里的念书声接着响起来，这次一个字也没错。' }
     ] },
-  { id:'d17', t:'清明', ch:'日常', age:[50,75], once:false,
+  { id:'d17', t:'清明', ch:'日常', age:[50,90], once:false,
     text:'清明那天，你带着纸钱上了城外的坡。\n该拜的坟一年比一年多：爹娘的、苏掌事的、老周的。',
     choices:[
       { label:'一座一座拜过去，一个一个说话', eff:{ stamina:-8, luck:10, fame:3 }, res:'你在苏掌事坟前站了很久。\n当年偷学她分色法的事，你一辈子没跟人说过。今天说了，只说给她听。' },
       { label:'请人修一修坟头，添土立碑', eff:{ money:-30, fame:9, network:3 }, res:'石匠问你碑上刻什么。你想了半天，说：就刻名字，别刻别的。\n人这一辈子，能被记住名字，已经不容易了。', flag:{ 修坟:true } },
       { label:'烧完纸就回城，不多留', eff:{ stamina:2, money:-4 }, res:'你烧完就走，没回头。\n下坡的时候风很大，纸灰跟着你走了很远。' }
     ] },
-  { id:'d18', t:'城墙', ch:'日常', age:[54,75], once:false,
+  { id:'d18', t:'城墙', ch:'日常', age:[54,90], once:false,
     text:'城门口在修墙，说是要加高三尺。\n拉石头的车一辆接一辆，民夫里头有十几岁的孩子，也有头发白了的。',
     choices:[
       { label:'出钱给民夫送两车热汤', eff:{ money:-18, fame:11, network:4 }, res:'两大桶姜汤抬到工地，管事的不敢拦。\n有个老民夫捧着碗说：这汤，比我家的年饭还热。' },
       { label:'算了算这工程，觉得不对劲', eff:{ wit:6, network:3 }, res:'三尺墙的石头，够修五里路。你把账记下来了。\n后来有人说，那年修墙的银子，一半进了私囊。你没说话，只是把册子收好。', flag:{ 墙账:true } },
       { label:'不管闲事，绕道走', eff:{ stamina:2, money:2 }, res:'你从南门绕了半个城。\n城墙上新砌的那一层，颜色比旧墙浅，太阳底下看得出来。' }
     ] },
-  { id:'d19', t:'手抖', ch:'日常', age:[64,75], once:false,
+  { id:'d19', t:'手抖', ch:'日常', age:[64,90], once:false,
     text:'你想在账上写一个"叁"字，笔尖在纸上抖了三下，墨迹糊成一团。\n这是这个月第七次了。',
     choices:[
       { label:'练字，每天写一百个', eff:{ stamina:-5, wit:6, luck:2 }, res:'写了三个月，字还是抖，但抖得有形状了。\n你把最早那一摞抖得最厉害的纸，一张都没扔。' },
       { label:'改用画圈记账，简单些', eff:{ money:6, wit:3 }, res:'一个圈是一两，两个圈是十两。伙计们看不懂，只有你自己明白。\n这本"圈账"，后来被孙子当成宝贝收起来了。' },
       { label:'把笔放下，往后不写了', eff:{ stamina:8, fame:-2 }, res:'你把笔插回笔筒，从此账由别人记。\n有时候半夜醒来，还是会在被子上，用手指比划着写。' }
     ] },
-  { id:'d20', t:'街市变了', ch:'日常', age:[58,75], once:false,
+  { id:'d20', t:'街市变了', ch:'日常', age:[58,90], once:false,
     text:'街上多了几家没见过的铺子：玻璃的、洋布的、挂着奇怪招牌卖"自来火"的。\n年轻人排队买，说比火折子好用。',
     choices:[
       { label:'进去看看，学一学人家怎么做生意', eff:{ wit:7, network:3, money:-8 }, res:'老板是个三十来岁的后生，说话很快，算账不用算盘。\n你站在店里看了半个时辰，出来的时候，手里多了一盒自来火。' },
       { label:'不服气，跟自家的货比一比', eff:{ money:10, fame:2, wit:2 }, res:'你买了三家的货回来拆开看，做工粗，胜在便宜。\n你跟伙计说：这东西不是做得好，是卖得巧。' },
       { label:'不看，这些撑不了几年', eff:{ stamina:3, money:4 }, res:'你背着手走过去了。\n三年后那几家还在，而且开到了第二条街。' }
     ] },
-  { id:'d21', t:'午后', ch:'日常', age:[68,75], once:false,
+  { id:'d21', t:'午后', ch:'日常', age:[68,90], once:false,
     text:'午后没有客人。阳光从门缝里斜进来，落在地上，把灰尘照得清清楚楚。\n你坐在那儿，一动没动，也不觉得闷。',
     choices:[
       { label:'就这样坐着，什么也不想', eff:{ stamina:12, luck:5 }, res:'你不知道自己坐了多久，也许是半个时辰，也许是一整个下午。\n醒来的时候，阳光已经挪到了墙根。' },
       { label:'叫伙计把老账本搬出来，翻一翻', eff:{ wit:5, luck:4, stamina:-3 }, res:'第一本账，纸都脆了。上面是你的字，那时候还很有力气。\n你翻到"三月初七，卖帕子三方，得钱二十七文"这一行，看了很久。' },
       { label:'让伙计扶着，去街上走一圈', eff:{ stamina:-6, fame:4, network:4 }, res:'走得很慢，走一段停一段。\n有个人从对面过来，喊了一声"东家"，你看了半天，才认出来是当年那个小乞丐，如今也有白头发了。' }
     ] },
-  { id:'d22', t:'一日如常', ch:'日常', age:[70,75], once:false,
+  { id:'d22', t:'一日如常', ch:'日常', age:[70,90], once:false,
     text:'天没亮就醒了，这是几十年的习惯。\n院子里很静，只有扫地的声音。你躺着听了一会儿，才想起今天不必早起。',
     choices:[
       { label:'还是起来，去看一眼铺子', eff:{ stamina:-4, fame:3, money:6 }, res:'你扶着墙走到前面，门板已经卸了，伙计正在擦柜台。\n他回头看见你，说：东家，今天没什么事。你说：我知道，我就看看。' },
@@ -1893,7 +1893,7 @@ const EVENTS = [
     ] },
 
   /* ---------- 兜底：任何年龄都可能出现的空日 ---------- */
-  { id:'d0', t:'一日', ch:'日常', once:false,
+  { id:'d0', t:'一日', ch:'日常', once:false, w:1, cd:4,
     text:'这一天没什么值得记的。\n开市，有人来，有人走，账上添了几行小字。天色暗下来，你收了摊。',
     choices:[
       { label:'把今天多算一遍', eff:{ money:8, wit:1, stamina:-3 }, res:'多算出一笔错账，改过来，心里踏实了些。' },
@@ -2388,6 +2388,13 @@ function staffIncome(){
   });
   return out - pay;
 }
+/* 员工能升到哪一级，受你摊子大小和名望限制——一摊子养不出大掌柜 */
+function staffCapLv(){
+  let c = 2 + (S.shopLv || 1);          // 摊3 / 门面4 / 三间5 / 双铺6
+  if(S.flag.会首 || ((S.mz||{}).行||0) >= 25) c = Math.max(c, 7);
+  if(S.flag.皇商候选 || S.flag.宫造) c = Math.max(c, 8);
+  return c;
+}
 /* 每四回合考核一次：能力成长、心情浮动、够格就升一级 */
 function staffDrill(){
   (S.staff || []).forEach(m=>{
@@ -2398,7 +2405,7 @@ function staffDrill(){
     m.mo = clamp((m.mo||0) + ((m.rel||0) >= 2 ? 3 : -2), 0, 100);
     if((m.ab||0) >= p.req + 12){
       const nx = POSTS.find(x=>x.lv === p.lv + 1);
-      if(nx) m.post = nx.id;
+      if(nx && nx.lv <= staffCapLv()) m.post = nx.id;
     }
   });
 }
@@ -2672,6 +2679,8 @@ function nextTurn(){
 
 function eligible(e){
   if(e.once!==false && S.used.includes(e.id)) return false;
+  // 冷却：要事类事件不能连着刷，否则玩家会一直被同一件事拦路
+  if(e.cd && S.evTurn && S.evTurn[e.id] !== undefined && (S.turn - S.evTurn[e.id]) < e.cd) return false;
   if(e.place && e.place !== (S.place||'west')) return false;
   if(e.age && (S.age<e.age[0] || S.age>e.age[1])) return false;
   if(e.cond && !e.cond(S)) return false;
@@ -2684,14 +2693,25 @@ function pickEvent(){
   // 主线章节最高优先：只要够年龄、没走过，就先推主线，保证有骨架
   const chapter = pool.filter(e=>e.ch==='主线');
   if(chapter.length) return pick(chapter);
+  // 要事：铺面、人事这类系统事件必须能被看见，否则整套系统等于没做
+  const urgent = pool.filter(e=>e.ch==='要事');
+  if(urgent.length && Math.random() < 0.8) return pick(urgent);
   // 人生节点（婚嫁/晚年）与支线（flag 回收）优先，让前面埋的伏笔有机会兑现
   const story = pool.filter(e=>e.once!==false && (e.ch==='支线' || e.ch==='婚嫁' || e.ch==='晚年'));
-  const main  = pool.filter(e=>e.once!==false && e.ch!=='支线');
-  const daily = pool.filter(e=>e.once===false);
+  // 主线与要事已经在上面单独处理，这里必须排除，否则会被重复计入主池
+  const main  = pool.filter(e=>e.once!==false && e.ch!=='支线' && e.ch!=='要事' && e.ch!=='主线');
+  const daily = pool.filter(e=>e.once===false && e.ch!=='要事');
   if(story.length && Math.random()<0.62) return pick(story);
   if(main.length && (Math.random()<0.86 || !daily.length)) return pick(main);
-  if(daily.length) return pick(daily);
+  if(daily.length) return pickWeighted(daily);
   return pick(pool);
+}
+/* 日常按权重抽：老兜底事件「一日」权重压到 1，其余变体给 3，避免一条事件刷屏 */
+function pickWeighted(list){
+  const total = list.reduce((a,e)=>a+(e.w||1),0);
+  let t = Math.random()*total;
+  for(const e of list){ t -= (e.w||1); if(t<=0) return e; }
+  return list[list.length-1];
 }
 
 function renderEvent(ev){
@@ -2767,7 +2787,14 @@ function choose(ev, i){
     if(!success && c.fail) branch = c.fail;
   }
   applyEff(branch.eff);
-  if(branch.flag) Object.assign(S.flag, branch.flag);
+  if(branch.flag){
+    Object.assign(S.flag, branch.flag);
+    // 善举自动转成市井口碑，避免「名声三分」卡在 0 起不来
+    if(branch.flag.善名 || branch.flag.大善 || branch.flag.义仓){
+      S.mz = S.mz || { 市:0, 官:0, 行:0 };
+      S.mz.市 = clamp((S.mz.市||0) + 4, 0, 100);
+    }
+  }
   if(branch.place) S.place = branch.place;
   if(branch.shopLv) S.shopLv = Math.max(S.shopLv||1, branch.shopLv);
   if(branch.hire) hireStaff(branch.hire);
@@ -2801,9 +2828,10 @@ function choose(ev, i){
   const nbBonus = ((r['左邻']||0) >= 4 ? 1 : 0) + ((r['右邻']||0) >= 4 ? 1 : 0);
   const mz = S.mz || {};
   const mzBonus = ((mz.市||0) >= 40 ? 1 : 0) + ((mz.行||0) >= 40 ? 1 : 0);
-  const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
-               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 2 + nbBonus + mzBonus
-               + staffIncome();
+  const income = 4 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
+               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 3 + nbBonus + mzBonus
+               + staffIncome()
+               - (S.shopLv||1);   // 铺面租金：地方越大交得越多，但升级的进项压得住
   S.money += income;
 
   // 时代压力：四境真正影响生意，而不是只当背景旁白
@@ -2845,6 +2873,7 @@ function choose(ev, i){
   const recovered = S.stamina - pre;
 
   if(ev.once!==false) S.used.push(ev.id);
+  S.evTurn = S.evTurn || {}; S.evTurn[ev.id] = S.turn;
   S.history.push({ age:S.age, t:ev.t, c:c.label });
   S.turn++; S.age++;
 
@@ -3068,7 +3097,7 @@ const EXTRA_EVENTS = [
       { label:'不刻字，只捐钱', eff:{ money:-50, fame:6 }, res:'碑上只有捐银的数目。你站在人群后面，看了一会儿就走了。' }
     ] },
 
-  { id:'k12', t:'孙儿问业', ch:'晚年', age:[64,75], cond:s=>s.kids.length>=1,
+  { id:'k12', t:'孙儿问业', ch:'晚年', age:[64,90], cond:s=>s.kids.length>=1,
     text:'孙儿十六了，跟你当年一样大。他问你：爷爷（奶奶）那时候，为什么非要自己做生意？\n他手里攥着一本你早年的账册，纸都黄了。',
     choices:[
       { label:'把当年的事，一件一件讲给他听', eff:{ fame:8, wit:6, stamina:-6 }, res:'你讲了整整一个下午。讲到当银烛台那段，你自己也笑了。\n他听完说：我记住了。你不知道他记住的是哪一句。', flag:{ 传家:true } },
@@ -3280,7 +3309,7 @@ const MAIN_EVENTS = [
       { label:'打通关节，把家里人先送走', eff:{ money:-90, network:8, stamina:6 }, res:'你用两封银子换了两张路引，把妻小送去了南边。\n自己留下看铺子。夜里听着更鼓，一声一声数到天亮。', flag:{ 章7:true, 家眷南迁:true } }
     ] },
 
-  { id:'z08', t:'第八章 · 县志里的一行', ch:'主线', age:[64,75], cond:s=>!s.flag.章8,
+  { id:'z08', t:'第八章 · 县志里的一行', ch:'主线', age:[64,90], cond:s=>!s.flag.章8,
     text:'有人要给你写一篇传，收在县志的「商贾」卷里。\n写书的人说：您说，我照写。体面些的，也能写。\n窗外那棵槐树已经很高了，风一过，叶子翻过来，亮闪闪的一片。',
     choices:[
       { label:'写实话。亏过、怕过、也算计过人', eff:{ fame:14, wit:6 }, res:'他写了三千字，写了你赔本那年当掉的东西。\n你读了两遍，说：就这样。', flag:{ 章8:true, 实录:true } },
@@ -3693,7 +3722,7 @@ EVENTS.push(...PLACE_EVENTS);
 /* 铺面等级：一摊 → 一门面 → 三间 → 双铺。等级越高流水越厚，能接的事也越大。
    街坊：左邻、右邻各有独立人情值，处得好客流+1，处不好会背地使坏。 */
 const SHOP_EVENTS = [
-  { id:'sh1', t:'摊子该有间房子了', ch:'商道', age:[19,36], cond:s=>(s.shopLv||1)===1,
+  { id:'sh1', t:'摊子该有间房子了', ch:'要事', age:[19,66], once:false, cd:14, cond:s=>(s.shopLv||1)===1,
     text:'你的货摆在木板上，收摊要收进背篓里。下雨就得停，天冷就没人来。\n斜对面那间门面空出来了，房东要一百两押金。\n有人劝你：一间门面，等于把命钉在这儿了。',
     choices:[
       { label:'盘下来。摊子再大也是摊子', need:s=>s.money>=100,
@@ -3704,7 +3733,7 @@ const SHOP_EVENTS = [
         fail:{ eff:{ money:-20, wit:2 }, res:'房东摇头：没有一百两，别谈。\n你退回来，在摊子后面站了一会儿。' } }
     ] },
 
-  { id:'sh2', t:'把隔壁也租下来', ch:'商道', age:[30,52], cond:s=>(s.shopLv||1)===2,
+  { id:'sh2', t:'把隔壁也租下来', ch:'要事', age:[28,70], once:false, cd:14, cond:s=>(s.shopLv||1)===2,
     text:'隔壁那家做不下去了，走得比谁都快，货架都没拆。\n房东来问你：要不你一并租了？中间这道墙可以打通。\n三间门面，后头还带一个仓。',
     choices:[
       { label:'租。地方大了，才敢接大单', need:s=>s.money>=300,
@@ -3713,7 +3742,7 @@ const SHOP_EVENTS = [
       { label:'不租。大了不好管', eff:{ money:20, wit:3 }, res:'房东把两间一起盘给了外地人。\n半年后，那条街上多了一家比你大的同类字号。' }
     ] },
 
-  { id:'sh3', t:'对门也盘下来', ch:'商道', age:[40,66], cond:s=>(s.shopLv||1)===3,
+  { id:'sh3', t:'对门也盘下来', ch:'要事', age:[36,74], once:false, cd:15, cond:s=>(s.shopLv||1)===3,
     text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
     choices:[
       { label:'盘。这条街我说了算', need:s=>s.money>=380,
@@ -3822,7 +3851,7 @@ EVENTS.push(...REP_EVENTS);
 /* ======================= 人事线 ======================= */
 /* 招人 → 干活 → 考核 → 升职 → 被挖 → 举荐同乡，一条完整的人事循环。 */
 const HR_EVENTS = [
-  { id:'st1', t:'该添个人了', ch:'商道', age:[17,62], once:false,
+  { id:'st1', t:'该添个人了', ch:'要事', age:[17,66], once:false, cd:14,
     cond:s=>(s.staff||[]).length < (2 + (s.shopLv||1)),
     text:'一个人守铺子，忙起来连饭都顾不上。\n门口蹲着几个等工的，有个十四五岁的孩子，穿得单薄，手上有茧。\n牙人说：学徒一个月两钱银子，管吃住就行。',
     choices:[
@@ -3905,7 +3934,7 @@ const PARTNER_EVENTS = [
       { label:'记他一功，往后再说', eff:{ wit:3, network:2 }, res:'他点点头，说：应该的。\n那年冬天他病了半个月，谁也没告诉。' }
     ] },
 
-  { id:'st9', t:'他还在', ch:'晚年', age:[66,75], cond:s=>!!s.flag.老伙计,
+  { id:'st9', t:'他还在', ch:'晚年', age:[66,90], cond:s=>!!s.flag.老伙计,
     text:'你老了，走不动了。铺子里的事，多半是他在管。\n今天他端着一碗汤进来，站在床边，忽然说了一句：\n东家，你不用担心。这店，我看着。',
     choices:[
       { label:'把印交给他', eff:{ fame:12, network:8, luck:8 }, res:'你把那方印放到他手里，说了三个字：交给你。\n他握着印，站了很久，最后说：我这一辈子，就做这一件事。', flag:{ 交印:true } },
@@ -3961,6 +3990,59 @@ const KID_EVENTS = [
     ] }
 ];
 EVENTS.push(...KID_EVENTS);
+
+/* ======================= 日常变体（治「一日」刷屏） ======================= */
+/* 原来只有 d0「一日」一条兜底，一局能出十几次。这里补六条不同时辰、不同心境的日常。 */
+const DAILY_EVENTS = [
+  { id:'d31', t:'开市', ch:'日常', age:[16,90], once:false, w:3,
+    text:'天刚亮，卸门板的声音一条街一条街地响过去。\n你先扫地，再把昨夜的账翻一遍，然后等第一个客人。\n有时候等到晌午，有时候刚开门就来了。',
+    choices:[
+      { label:'把货重新码一遍，摆在亮处', eff:{ money:5, stamina:-3 }, res:'码完货，天已经大亮。\n摆得整齐，进来的客人会多站一会儿。' },
+      { label:'先泡壶茶，把心定下来', eff:{ stamina:6, wit:1 }, res:'茶很涩，你喝了三杯。\n开门的时候，心里是静的。' },
+      { label:'去街口看看今天什么行情', eff:{ wit:4, network:2, stamina:-2 }, res:'街口有人在谈价，你站着听了半刻。\n今天的价钱，比昨天松一点。' }
+    ] },
+
+  { id:'d32', t:'午后没人', ch:'日常', age:[16,90], once:false, w:3,
+    text:'午后最静。太阳从西墙挪到东墙，柜上那点灰都看得清。\n隔壁传来打牌的声音，一声一声的。\n你坐着，忽然不确定自己在等什么。',
+    choices:[
+      { label:'把旧账翻出来对一遍', eff:{ wit:5, money:2, stamina:-3 }, res:'翻出两处错，一处对你有利，一处对客人有利。\n你把对客人有利的那处改了。' },
+      { label:'趴在柜上睡一会儿', eff:{ stamina:9 }, res:'醒来时天光斜了，脸上压出一道印子。' },
+      { label:'去隔壁坐一坐，听他们打牌', eff:{ network:5, money:-3, stamina:2 }, res:'你输了五文，听回三条消息。\n其中一条，后来值了五十两。' }
+    ] },
+
+  { id:'d33', t:'打烊', ch:'日常', age:[16,90], once:false, w:3,
+    text:'最后一块门板上好，街上的人声一下子闷了。\n你把钱数一遍，记一笔，再把明天要交的货理出来。\n灯芯剪短了些，屋里暗下去一截。',
+    choices:[
+      { label:'多算一遍，把明天的账先排好', eff:{ money:6, wit:2, stamina:-4 }, res:'明天要付的两笔、要收的三笔，都写在纸上压在柜台。\n你吹灯的时候，心里踏实。' },
+      { label:'早点睡，明天还要早起', eff:{ stamina:10 }, res:'躺下就睡着了，一夜没做梦。' },
+      { label:'点上灯，把白天的气话重新想一遍', eff:{ wit:3, luck:-2, stamina:-2 }, res:'你越想越觉得当时该说得更硬。\n第二天那人来了，你却什么也没说。' }
+    ] },
+
+  { id:'d34', t:'街上出了事', ch:'日常', age:[17,90], once:false, w:2,
+    text:'街上闹起来了。有人喊抓贼，有人喊打，围了一大圈。\n你站在自己门口，看得见，也够不着。\n这种事，管与不管，都有人说。',
+    choices:[
+      { label:'上去拦一下，别出人命', eff:{ fame:5, stamina:-5, luck:4 }, res:'你拽住了一个人的胳膊。贼跑了，被打的那个爬起来给你鞠了一躬。\n街坊都看见了。' },
+      { label:'回屋关门，不惹事', eff:{ stamina:3, fame:-2 }, res:'你把门关上，听着外面的声音小下去。' },
+      { label:'喊伙计去报官，自己看着', eff:{ network:4, fame:2, money:-3 }, res:'官差来得慢。等他们到，人已经散了。\n但这条街上的人知道了：有事可以找你家。' }
+    ] },
+
+  { id:'d35', t:'账上少了一笔', ch:'日常', age:[18,90], once:false, w:2,
+    text:'月底对账，差了三两。\n三两不多，可账最怕这个——不知道是自己错了，还是别人动了。\n你把册子从头翻第三遍。',
+    choices:[
+      { label:'一笔一笔查到底', eff:{ wit:6, stamina:-5 }, res:'查到半夜，是三月里一笔货记重了。\n不是有人偷，是你自己错了。你反而松了口气。' },
+      { label:'自己补上，不再追究', eff:{ money:-3, wit:1 }, res:'你把三两从自己钱袋里填进去，把账做平。\n这本账从此干净，你心里却留了个影子。' },
+      { label:'把伙计都叫来问一遍', eff:{ network:-3, fame:2, wit:2 }, res:'七个人站在堂上，一个个说清。没人认。\n此后铺子里的气氛紧了半个月。' }
+    ] },
+
+  { id:'d36', t:'老客来坐坐', ch:'日常', age:[22,90], once:false, w:2,
+    text:'一个多年的老客进来，不买东西，只是坐下。\n他说儿子要分家，说身子不如从前，说这条街变了。\n你听着，给他倒了第二碗茶。',
+    choices:[
+      { label:'陪他坐一个下午', eff:{ network:6, fame:2, stamina:-3 }, res:'他走的时候天快黑了，说了句：还是你这儿能坐。\n后来他把孙子的生意也带了过来。' },
+      { label:'听一半，顺势问问他家里的行情', eff:{ network:4, wit:3, money:4 }, res:'你问得不着痕迹。他讲了半个时辰，你记住了两条有用的。' },
+      { label:'说手上还有活，改日再聊', eff:{ money:3, network:-3 }, res:'他站起来说：你忙。\n那之后他来得少了。' }
+    ] }
+];
+EVENTS.push(...DAILY_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
