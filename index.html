@@ -2540,6 +2540,32 @@ function renderCodex(){
   window.scrollTo(0,0);
 }
 
+/* ======================= 十年一回首 ======================= */
+/* 每十回合（十年）停一次，把这十年的账摊开给玩家看。
+   不是新事件，是节奏：让人有机会停下来，看一眼自己活成了什么样。 */
+const DECADE_EV = {
+  id:'decade', t:'十年一回首', ch:'', once:false,
+  text:s=>{
+    const p = placeOf(s.place);
+    const lv = ['','一个摊子','一间门面','三间门面','两处铺面'][s.shopLv||1] || '一个摊子';
+    const staff = (s.staff||[]).length;
+    const kids = (s.kids||[]).length;
+    const g = s.goal ? goalOf(s.goal) : null;
+    const h = s.history||[];
+    const past = h.filter(x=>x.age <= s.age-10 && x.age > s.age-20).pop() || h[0] || null;
+    let t = `你${s.age}岁了。\n这十年过得快。铺子在${p.n}，${lv}，手底下${staff}个人；账上${s.money}两，名声${s.fame}。`;
+    if(kids) t += `\n家里${kids}个孩子，最大的那个已经会看人了。`;
+    if(past) t += `\n${past.age} 岁那年，${past.t}。那件事你还记得。`;
+    if(g) t += `\n当初立的愿是「${g.n}」，${s.goalDone?'已经做到了':'还没做成'}。`;
+    return t;
+  },
+  choices:[
+    { label:'把账重算一遍，看看哪里还能省', eff:{ wit:4, money:10, stamina:-3 }, res:'你算了半夜。找出两处可以省的地方，也找出一个这些年一直没敢动的窟窿。\n天亮时你把册子合上，心里比昨天清楚。' },
+    { label:'歇两天，陪家里人吃顿饭', eff:{ stamina:12, fame:2 }, res:'这两天你什么也没做。孩子在院里跑，饭桌上有热汤。\n第三天开门时，手是稳的。' },
+    { label:'去街上走一圈，看看同行在做什么', eff:{ network:5, wit:2 }, res:'你走了三条街，看了七家铺子。\n有两家在换招牌，有一家在清仓——这条街的行情，你心里有数了。' }
+  ]
+};
+
 /* ======================= 首页 ======================= */
 function renderCover(){
   phase = 'cover';
@@ -2742,6 +2768,12 @@ function nextTurn(){
   if(S.money<-110 && !debtRelief()) return doEnding('broke');
   if(S.turn>=S.maxTurn) return doEnding();
   rollRumor();
+  // 每逢整十年，先停一次，让玩家看一眼这十年
+  if(S.turn > 0 && S.turn % 10 === 0 && S.turn < S.maxTurn){
+    curEvent = DECADE_EV;
+    renderEvent(DECADE_EV);
+    return;
+  }
 
   const ev = pickEvent();
   if(!ev) return doEnding();
