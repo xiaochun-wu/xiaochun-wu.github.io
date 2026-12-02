@@ -309,6 +309,30 @@
     *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
     .cursor{display:none}
   }
+  /* ===== v3 绢本层：纸纹、朱印、首字放大 ===== */
+  body::after{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      repeating-linear-gradient(0deg,rgba(255,255,255,.013) 0 1px,transparent 1px 3px),
+      radial-gradient(circle at 78% 12%,rgba(182,69,58,.06),transparent 46%),
+      radial-gradient(circle at 12% 86%,rgba(201,162,39,.05),transparent 50%);
+  }
+  .scene h2{position:relative;padding-left:15px;letter-spacing:2px}
+  .scene h2::before{
+    content:'';position:absolute;left:0;top:.18em;bottom:.18em;width:3px;border-radius:2px;
+    background:linear-gradient(180deg,var(--gold),var(--red));
+  }
+  .kicker{letter-spacing:6px;color:var(--dim)}
+  .body{line-height:2.05;letter-spacing:.6px}
+  .body::first-letter{font-size:1.55em;color:var(--gold);line-height:1}
+  .delta span{
+    border:1px solid var(--line);border-radius:2px;padding:2px 7px;margin:3px 5px 0 0;
+    font-size:11.5px;letter-spacing:.5px;background:rgba(255,255,255,.015);display:inline-block;
+  }
+  .ending .rank b{color:var(--gold);border:1px solid rgba(201,162,39,.45);padding:0 8px;border-radius:2px}
+  .ending h2{letter-spacing:8px}
+  .ending .btn{margin-top:9px}
+  #heir{border-color:rgba(201,162,39,.6);color:#e8c877;letter-spacing:3px}
 </style>
 </head>
 <body>
@@ -318,29 +342,30 @@
 
 <script>
 /* =====================================================================
-   大梁女掌柜 · 文字人生模拟器  v2
+   大梁浮生记 · 文字人生模拟器  v3（男主版）
    单文件 / 零依赖 / 可离线 / 自动存档
    设计参考：VickScarlet/remake(MIT) 的天赋池与属性判定、inkle/ink(MIT) 的条件分支
    文本与数值全部原创
    ===================================================================== */
 
 /* ======================= 常量 ======================= */
-const START_AGE = 16, MAX_TURN = 60, RECOVER = 1;
+const START_AGE = 16, MAX_TURN = 72, RECOVER = 1;
 const K_SAVE = 'daliang_v2_save';
 const K_END  = 'daliang_v2_endings';
 const K_ACH  = 'daliang_v2_ach';
 const K_LGC  = 'daliang_v2_legacy';
+const K_HOUSE= 'daliang_v3_house';
 
 /* ======================= 出身 ======================= */
 const ORIGINS = [
-  { id:'orphan', name:'绣坊孤女',
-    desc:'娘留下一架绣机和三十两债。你手上有活，心里没底。',
+  { id:'orphan', name:'织户遗孤',
+    desc:'娘留下一架织机和三十两债。你手上有活，心里没底。',
     st:{ money:20, fame:5, stamina:85, network:3, wit:10, luck:45 } },
-  { id:'fallen', name:'落败商贾之女',
+  { id:'fallen', name:'落败商户之后',
     desc:'爹的绸缎庄被债主搬空了。你还记得每一笔账，也记得每一张脸。',
     st:{ money:120, fame:15, stamina:60, network:10, wit:15, luck:50 },
     flag:{ 旧账:true } },
-  { id:'scholar', name:'书香门第庶女',
+  { id:'scholar', name:'书香门第庶出',
     desc:'嫡母说你命硬克家，只给了你两箱旧书和一点盘缠。',
     st:{ money:40, fame:20, stamina:55, network:5, wit:30, luck:50 },
     flag:{ 识字:true } },
@@ -400,7 +425,7 @@ const EVENTS = [
     text:'南边雨水多，蚕汛不好。苏杭丝价一日三涨，市面上的行商都在赌。\n码头上一连几日挤满了人，谁也不肯先松口，谈成的每一笔都比上一笔贵。\n你手里的银子，只够押一次。',
     choices:[
       { label:'全押，吃下三船生丝', check:{ stat:'luck', dc:50 },
-        eff:{ money:46, stamina:-10, fame:3 }, res:'两个月后丝价翻倍。你一夜间成了西市口中"那个胆子很大的小娘子"。\n有人来道喜，也有人来探你的底。你笑着应付，回家把银子埋在了床下。',
+        eff:{ money:46, stamina:-10, fame:3 }, res:'两个月后丝价翻倍。你一夜间成了西市口中"那个胆子很大的年轻人"。\n有人来道喜，也有人来探你的底。你笑着应付，回家把银子埋在了床下。',
         fail:{ eff:{ money:-26, stamina:-8 }, res:'丝在半路受了潮，一半发了霉。\n你把银子赔进去，也把脸面赔了进去。那年冬天，你靠替人抄账过活。' } },
       { label:'只吃三成，留钱过冬', eff:{ money:19, wit:2 }, res:'赚得不多，但没被涨价反噬。\n稳住，比赢一次更难。你后来常跟人讲这句话，讲的时候总想起这一回。' },
       { label:'一文不押，看别人赌', eff:{ money:4, wit:4 }, res:'你在码头看了六天热闹，记下了每个人的进价。\n这本账后来救了你的命。', flag:{ 行价账:true } }
@@ -412,10 +437,10 @@ const EVENTS = [
       { label:'收下他，管饭不给工钱', eff:{ money:-7, network:5, stamina:-4 }, res:'他叫阿石。搬货、跑腿、看铺子，一声不吭。\n你后来才知道他识字——是在他把你写错的账悄悄改对以后。', flag:{ 阿石:true } },
       { label:'赶走，铺子门口不能躺人', eff:{ fame:-3, wit:1 }, res:'他走了，回头看了你一眼。\n那一眼你记了很多年。后来每逢有人在你门口乞讨，你都会想起那双没有鞋的脚。' }
     ] },
-  { id:'e04', t:'媒人上门', ch:'', age:[18,22],
+  { id:'e04', t:'媒人上门', ch:'', age:[18,22], cond:s=>s.gender==='f',
     text:'媒婆带着一对金镯子来，说城东米行东家想娶你，"过了门就不必在外头抛头露面了"。\n她笑得很好看，金镯子却很沉。',
     choices:[
-      { label:'婉拒，铺子刚有起色', eff:{ fame:-2, wit:3, stamina:-3 }, res:'"女子抛头露面"这话你听了太多遍。你把镯子推回去了。' },
+      { label:'婉拒，铺子刚有起色', eff:{ fame:-2, wit:3, stamina:-3 }, res:'"女子抛头露面，成何体统"这话你听了太多遍。你把镯子推回去了。' },
       { label:'应下，但要一笔聘礼做本钱', eff:{ money:65, fame:4 }, res:'聘礼六十两。你把它全填进了新铺子的租约里。丈夫不管账。', flag:{ 已婚:true } },
       { label:'招赘，人要入我家的门', check:{ stat:'fame', dc:30 },
         eff:{ money:22, network:7, fame:3 }, res:'满城都说你"不知好歹"。但赘婿姓了你的姓，铺子也姓了你的姓。', flag:{ 赘婿:true },
@@ -434,7 +459,7 @@ const EVENTS = [
       { label:'降价三成，跟他拼到底', eff:{ money:-26, fame:6, stamina:-11 }, res:'血拼两个月，两家都掉了一层肉。他先撑不住，撤了招牌。' },
       { label:'不拼价，转做高端定制', eff:{ money:32, wit:6 }, res:'你把铺子重新漆了一遍，只接订货。客少了，客单价翻了四倍。', boost:2 },
       { label:'上门谈合伙，把对手变股东', check:{ stat:'network', dc:35 },
-        eff:{ money:12, network:9, wit:3 }, res:'谈了七次。最后一次他拍桌子说"你这女子比男人还难缠"，然后签了字。', flag:{ 万宝斋合股:true },
+        eff:{ money:12, network:9, wit:3 }, res:'谈了七次。最后一次他拍桌子说"你这年轻人比老江湖还难缠"，然后签了字。', flag:{ 万宝斋合股:true },
         fail:{ eff:{ money:-8, fame:-4, stamina:-6 }, res:'他连茶都没给你倒。你从那扇门出来的时候，听见里面在笑。' } }
     ] },
   { id:'e07', t:'官家公子', ch:'', age:[21,25],
@@ -449,7 +474,7 @@ const EVENTS = [
   { id:'e08', t:'行会的门槛', ch:'', age:[22,26],
     text:'绸缎行会来人，说入会要五十两"香火钱"，不入会就别想在码头提到货。\n五十两，是你半个铺子。',
     choices:[
-      { label:'交钱入会，先活下来', eff:{ money:-50, network:13 }, res:'会首拍你肩膀叫"贤侄女"。码头的大门开了。', flag:{ 行会:true }, boost:1 },
+      { label:'交钱入会，先活下来', eff:{ money:-50, network:13 }, res:'会首拍你肩膀，叫了声"自家人"。码头的大门开了。', flag:{ 行会:true }, boost:1 },
       { label:'一分不交，自己找货源', eff:{ fame:-5, stamina:-10, wit:5 }, res:'你绕了三道手，从私贩那里拿货。贵一点，但没人能卡你。', flag:{ 独行:true } },
       { label:'联合十几家小户，另立"新行"', check:{ stat:'network', dc:40 },
         eff:{ money:-20, network:9, fame:8, stamina:-6 }, res:'十七家小铺按了手印。会首气得砸了一只茶盏。', flag:{ 新行:true },
@@ -467,7 +492,7 @@ const EVENTS = [
   { id:'e10', t:'城中疫病', ch:'', age:[24,28],
     text:'入夏后城里起了时疫，一天抬出去十几口棺材。家家闭门，街上空得能听见风。\n你的铺子，已经七天没有客人。',
     choices:[
-      { label:'开铺施药，请郎中坐堂', eff:{ money:-38, fame:16, network:4 }, res:'药钱花得像流水。疫过之后，全城都记得"西市那个开铺子的娘子"。', flag:{ 善名:true } },
+      { label:'开铺施药，请郎中坐堂', eff:{ money:-38, fame:16, network:4 }, res:'药钱花得像流水。疫过之后，全城都记得"西市那个开铺子的年轻人"。', flag:{ 善名:true } },
       { label:'闭门避祸，保命要紧', eff:{ stamina:12, money:-6 }, res:'你把门板上了三道栓，每天数米下锅。人活着，生意没了。' },
       { label:'囤药高价卖', eff:{ money:66, fame:-16 }, res:'一副药卖到一两二钱。你数钱的时候，手是抖的。', flag:{ 黑心:true } }
     ] },
@@ -493,7 +518,7 @@ const EVENTS = [
     text:'清晨开门，竹篮里有个女婴，襁褓里塞了一张纸：生辰八字，和一句"求活命"。',
     choices:[
       { label:'抱回去，收作义女', eff:{ money:-22, fame:7, stamina:-6 }, res:'你给她取名"念"。她后来算账比你还快。', flag:{ 义女:true } },
-      { label:'送去慈幼局，出钱养着', eff:{ money:-9, fame:4 }, res:'每月初二你去看一趟。她管你叫"姑姑"。' },
+      { label:'送去慈幼局，出钱养着', eff:{ money:-9, fame:4 }, res:'每月初二你去看一趟。她管你叫"亲人"。' },
       { label:'放在门口，等别人来抱', eff:{ fame:-5 }, res:'你关了门，听见哭声越来越远。' }
     ] },
   { id:'e14', t:'曲江诗会', ch:'', age:[28,33],
@@ -536,8 +561,8 @@ const EVENTS = [
   { id:'e18', t:'一场火', ch:'', age:[32,37],
     text:'三更天，铺子烧了。火从后仓起来，等你知道的时候，梁已经塌了。\n街上的人都在看，没人提水。',
     choices:[
-      { label:'举债重建，从头再来', eff:{ money:-85, fame:8, stamina:-12 }, res:'你把最后一件首饰当了，重新立起了招牌。这次是砖墙。' },
-      { label:'就此收手，把剩下的钱存进钱庄', eff:{ money:15, stamina:18 }, res:'你在家种了两盆兰。街坊说，那个厉害的娘子不见了。', flag:{ 收手:true } },
+      { label:'举债重建，从头再来', eff:{ money:-85, fame:8, stamina:-12 }, res:'你把手边最后一件值钱东西当了，重新立起了招牌。这次是砖墙。' },
+      { label:'就此收手，把剩下的钱存进钱庄', eff:{ money:15, stamina:18 }, res:'你在家种了两盆兰。街坊说，那个厉害的人物不见了。', flag:{ 收手:true } },
       { label:'找同行拆借，人情换银子', eff:{ money:-32, network:5, fame:3 }, res:'七家凑了银子。你一张一张写了借据，也记下了谁没借。' }
     ] },
   { id:'e19', t:'当年的小乞丐', ch:'', age:[33,38], cond:s=>!!s.flag.阿石,
@@ -548,7 +573,7 @@ const EVENTS = [
       { label:'送礼求他庇护', eff:{ money:-26, network:11 }, res:'礼他收了。自此你的货船在县境内，从没被拦过。', flag:{ 官府靠山:true } }
     ] },
   { id:'e20', t:'有人要买你的铺子', ch:'', age:[34,39],
-    text:'府城来的大商出价三百两，要连招牌带客源一起买走。\n他说：娘子辛苦这些年，也该歇了。',
+    text:'府城来的大商出价三百两，要连招牌带客源一起买走。\n他说：掌柜辛苦这些年，也该歇了。',
     choices:[
       { label:'卖了，落袋为安', eff:{ money:300, stamina:12 }, res:'签字那天，你在门口站了很久。招牌被人摘下来，抬上了车。', flag:{ 卖掉招牌:true } },
       { label:'不卖，这是我的名字', eff:{ fame:8, wit:3 }, res:'"三百两买不走。"你说完，把茶推了回去。' },
@@ -580,9 +605,9 @@ const EVENTS = [
       { label:'劝他留下，再让一成利', eff:{ money:-25, network:9, fame:4 }, res:'他留下了。此后五年，两家没红过脸。', flag:{ 万宝斋同心:true } }
     ] },
   { id:'e24', t:'念儿的亲事', ch:'支线', age:[34,40], cond:s=>!!s.flag.义女,
-    text:'念儿十六了。有个读书人家的儿子来提亲，人品不错，家底薄。\n她跪在你面前问：娘，我该不该嫁？',
+    text:'念儿十六了。有个读书人家的儿子来提亲，人品不错，家底薄。\n她跪在你面前问：这门亲事，我该不该应？',
     choices:[
-      { label:'嫁。给她一笔厚嫁妆', eff:{ money:-60, fame:8 }, res:'嫁妆抬了十六抬。她上轿前回头喊了一声"娘"，声音抖得厉害。', flag:{ 念儿出嫁:true } },
+      { label:'嫁。给她一笔厚嫁妆', eff:{ money:-60, fame:8 }, res:'嫁妆抬了十六抬。她上轿前回头喊了一声，声音抖得厉害，声音抖得厉害。', flag:{ 念儿出嫁:true } },
       { label:'不嫁。留在铺子里帮你', eff:{ money:15, wit:6, network:4 }, res:'她留下了，把账房管得滴水不漏。只是有时候会看着窗外发呆。', flag:{ 念儿承业:true } },
       { label:'让她自己定', eff:{ fame:5, wit:3, money:-20 }, res:'她想了一夜，说：我要嫁，但我要带着账本嫁。', flag:{ 念儿出嫁:true, 念儿主事:true } }
     ] },
@@ -710,7 +735,7 @@ const EVENTS = [
       { label:'买临街的铺面，收租', eff:{ money:-160, network:6, wit:3 }, res:'两间铺面，一年三十六两租。稳当得像一口井。', flag:{ 铺面:true }, boost:3 },
       { label:'不买，银子留着周转', eff:{ money:6, wit:2 }, res:'你把银子锁进柜里。那年冬天，米价涨了三倍。' }
     ] },
-  { id:'e39', t:'家里的事', ch:'支线', age:[26,40], cond:s=>!!s.flag.已婚,
+  { id:'e39', t:'家里的事', ch:'支线', age:[26,40], cond:s=>s.gender==='f' && !!s.flag.已婚,
     text:'丈夫从外面领回来一个女人，跪在堂前，说：她有了身孕。\n满屋子的人都看着你。',
     choices:[
       { label:'容她进门，但掌家的钥匙在我手里', eff:{ fame:4, network:4, stamina:-6, money:-15 }, res:'你把钥匙串挂在腰上，当着所有人的面。此后家里再没人敢提"纳妾"两个字。' },
@@ -718,6 +743,15 @@ const EVENTS = [
         eff:{ money:30, fame:6 }, res:'休书是你写的，字很好看。他走的那天，铺子照常开门。', flag:{ 休夫:true },
         fail:{ eff:{ money:-40, fame:-12 }, res:'族老出面，说"妇人不贤"。铺子的生意冷了半年。' } },
       { label:'忍下来，什么都不说', eff:{ stamina:-10, wit:3, fame:-3 }, res:'你回房把那对金镯子重新戴上。镜子里的人，眼神淡了。' }
+    ] },
+  { id:'e39m', t:'屋里多了一个人', ch:'支线', age:[26,40], cond:s=>s.gender==='m' && !!s.flag.已婚,
+    text:'族里给你送来一个女人，话说得体面：添个人，续香火。\n妻子站在堂下，没哭，也没闹，只攥着那只你成亲那年给她的银镯子。\n族老咳嗽一声：这是族里的意思，不是哪一个人的主意。',
+    choices:[
+      { label:'当着族老的面把人送回去', eff:{ fame:-4, network:-3, luck:8, wit:3 }, res:'你说：我屋里的人够多了。族老的脸沉下来，此后三年族里议事都没叫你。\n回屋时妻子在灯下缝衣裳，针脚比平时密。', flag:{ 只守一人:true } },
+      { label:'收下，但钥匙交给妻子', check:{ stat:'wit', dc:42 },
+        eff:{ stamina:-6, network:5, money:-15 }, res:'你把家里那串钥匙放到妻子手上，当着所有人的面。\n族老没说话，站起来走了。家里从此再没乱过。',
+        fail:{ eff:{ money:-30, fame:-8, stamina:-4 }, res:'妻子回了娘家，三个月没回来。伙计们看你的眼神也变了。你把账本翻到半夜，一个字也没看进去。' } },
+      { label:'把话说明白：这门生意，比香火更要紧', eff:{ wit:4, fame:2, stamina:-4 }, res:'你说：我这辈子，先得对得起自己。屋里静了很久，最后是妻子先笑出了声。' }
     ] },
   { id:'e40', t:'摊派', ch:'', age:[30,40],
     text:'官府要修城墙，摊派到商户头上：你这家，八十两。\n隔壁几家都交了，也有人拖着没交。',
@@ -787,7 +821,7 @@ const EVENTS = [
   { id:'n07', t:'大雪', ch:'', age:[26,36],
     text:'腊月连下十天大雪，城外的流民冻死在路边，一早能抬出七八具。\n官府在城隍庙设了粥棚，缺柴、缺米、缺人。',
     choices:[
-      { label:'出米出柴，再让伙计去帮忙', eff:{ money:-38, fame:14, stamina:-6 }, res:'粥棚撑了二十天。有个老太太拉着你的手说：姑娘，你手怎么这么凉。', flag:{ 善名:true } },
+      { label:'出米出柴，再让伙计去帮忙', eff:{ money:-38, fame:14, stamina:-6 }, res:'粥棚撑了二十天。有个老太太拉着你的手说：孩子，你手怎么这么凉。', flag:{ 善名:true } },
       { label:'只出钱，不出面', eff:{ money:-25, fame:6 }, res:'你把银子交给里正，没去庙里。' },
       { label:'收流民做工，管饭不给钱', eff:{ money:-12, network:8, wit:2 }, res:'三十个流民替你清了库房、修了后院。开春他们走了，有两个留下。', flag:{ 流民工:true } },
       { label:'拆了柴房的旧木料送去，人也跟着去', eff:{ stamina:-7, fame:6 }, res:'你和伙计在庙里劈了两天柴，手上全是口子。粥棚没断过火。' }
@@ -889,13 +923,13 @@ const EVENTS = [
       { label:'不入股，只谈合作', eff:{ network:6, money:6 }, res:'你们互挂了招牌，谁也不欠谁。' },
       { label:'不碰，酒楼的水比绸缎深', eff:{ wit:3, money:2 }, res:'你没入股。第二年那家酒楼因为私酿被查封了。' }
     ] },
-  { id:'n20', t:'女红比赛', ch:'', age:[18,28],
-    text:'三月三，城里办女红赛，头名赏银二十两，还有一块"巧手"匾。\n报名的都是各家的姑娘，只有你一个是开铺子的。',
+  { id:'n20', t:'斗巧会', ch:'', age:[18,28],
+    text:'三月三，城里办百工斗巧会，织、绣、雕、漆四样，头名赏银二十两，还有一块"巧手"匾。\n报名的都是各家铺子的师傅，只有你一个东家亲自下场。',
     choices:[
-      { label:'参赛，当着满城人的面绣', check:{ stat:'wit', dc:42 },
-        eff:{ money:20, fame:12, wit:3 }, res:'你绣的是"破茧"。评委看了很久，把头名给了你。匾挂回铺子那天，来了三十多个新客。', flag:{ 巧手:true },
-        fail:{ eff:{ fame:-6, stamina:-6 }, res:'针脚乱了。你听见台下有人说：到底是做生意的，手生了。' } },
-      { label:'出钱赞助，不参赛', eff:{ money:-20, fame:7, network:5 }, res:'你的名字印在赛事的红纸上。头名是个十六岁的姑娘。' },
+      { label:'下场比一手，当着满城人的面', check:{ stat:'wit', dc:42 },
+        eff:{ money:20, fame:12, wit:3 }, res:'你做的是"破茧"——一尺见方的织样，纹路从密到疏。评委看了很久，把头名给了你。匾挂回铺子那天，来了三十多个新客。', flag:{ 巧手:true },
+        fail:{ eff:{ fame:-6, stamina:-6 }, res:'手生了。你听见台下有人说：到底是做生意的，早不下功夫了。' } },
+      { label:'出钱赞助，不参赛', eff:{ money:-20, fame:7, network:5 }, res:'你的名字印在会事的红纸上。头名是个十六岁的学徒。' },
       { label:'不参加，这种场合不是给商户的', eff:{ money:4, wit:2 }, res:'你在铺子里做了一天生意。' }
     ] },
 
@@ -971,7 +1005,7 @@ const EVENTS = [
       { label:'干脆收回来自己做', eff:{ money:-40, network:6, wit:4 }, res:'你把铺面改成三家分号。租金没了，流水涨了。', flag:{ 分号:true }, boost:4 }
     ] },
   { id:'n30', t:'盐商们', ch:'支线', age:[30,40], cond:s=>!!s.flag.盐商,
-    text:'本地的盐商设宴请你，说是"同行叙叙"。\n席上只有你一个女人。他们提了一个数：明年起，盐价统一涨两成。',
+    text:'本地的盐商设宴请你，说是"同行叙叙"。\n席上全是些四五十岁的老商，只有你最年轻。他们提了一个数：明年起，盐价统一涨两成。',
     choices:[
       { label:'答应，跟着涨价', eff:{ money:80, fame:-8, network:6 }, res:'次年盐价涨了两成，百姓骂了半年。你的银子多了八十两。' },
       { label:'答应，但把消息漏给官府', check:{ stat:'network', dc:52 },
@@ -983,7 +1017,7 @@ const EVENTS = [
     text:'内务府传话：明年还要采办一批，问你还接不接。\n上次那批货的钱，他们还没结清。',
     choices:[
       { label:'再接，把欠款一并谈', check:{ stat:'wit', dc:55 },
-        eff:{ money:180, fame:16, stamina:-14 }, res:'你不但把旧账要回来了，还多要了两成预付款。内务府的管事说：这女子，厉害。', flag:{ 皇商:true },
+        eff:{ money:180, fame:16, stamina:-14 }, res:'你不但把旧账要回来了，还多要了两成预付款。内务府的管事说：这后生，厉害。', flag:{ 皇商:true },
         fail:{ eff:{ money:-70, fame:4, stamina:-12 }, res:'旧账没要回来，新货又垫了本。你算了一夜，发现这一年白干。' } },
       { label:'不接了，这生意太亏人', eff:{ money:30, stamina:8, fame:-4 }, res:'你把差事让了出去。那位同行两年后被追赔到倾家。' },
       { label:'接，但要求先结清旧账', eff:{ money:90, network:8, fame:8 }, res:'磨了三个月，旧账结了一半。你接了，但留了个心眼：只交一半货。', flag:{ 皇商:true } }
@@ -1118,7 +1152,7 @@ const EVENTS = [
       { label:'装作没看见，走过去', eff:{ wit:3 }, res:'你走过去了。走了十几步，回头看了一眼。' }
     ] },
   { id:'o11', t:'修族谱', ch:'', age:[46,54],
-    text:'族里要修谱，来找你出钱。他们说：你这一支，总得有个名分。\n从前他们说你"商妇辱门"。',
+    text:s=>'族里要修谱，来找你出钱。他们说：你这一支，总得有个名分。\n从前他们说你'+(s.gender==='f'?'"商妇辱门"':'"一身铜臭，辱没门风"')+'。',
     choices:[
       { label:'出钱，但要把自己的名字写上去', eff:{ money:-60, fame:14, network:6 }, res:'谱上第一次出现了女子的名字和"经商"二字。族长的手抖了很久才落笔。', flag:{ 入谱:true } },
       { label:'出钱，什么也不要', eff:{ money:-60, fame:8 }, res:'谱上只写了"某氏，捐银六十两"。你看了，笑了笑。' },
@@ -1146,7 +1180,7 @@ const EVENTS = [
       { label:'把钱拿去修学宫', eff:{ money:-300, fame:22, wit:8 }, res:'学宫修了三年。正门的石碑上，你的名字排在第一位。', flag:{ 学宫:true } }
     ] },
   { id:'o15', t:'商会排挤', ch:'', age:[44,54], cond:s=>!!s.flag.会首,
-    text:'你当会首第三年，几家大商户联合起来要"另立总会"，说你"妇人之见，坏了行情"。\n跟你的小户，还有二十几家。',
+    text:s=>'你当会首第三年，几家大商户联合起来要"另立总会"，说你'+(s.gender==='f'?'"妇人之见，坏了行情"':'年纪太轻、不懂规矩，坏了行情')+'。\n跟你的小户，还有二十几家。',
     choices:[
       { label:'公开议事，把账摊在桌上', check:{ stat:'wit', dc:55 },
         eff:{ fame:14, network:10, wit:4 }, res:'你把这三年替小户争来的好处一条一条念出来。念到第七条，那边的人坐不住了。', flag:{ 会首稳:true },
@@ -1279,7 +1313,9 @@ const EVENTS = [
       { label:'不做，绣幡费工不赚钱', eff:{ money:6, wit:2 }, res:'你推了。那幡后来由别的绣坊做了，绣得粗。' }
     ] },
   { id:'q08', t:'族里的刁难', ch:'', age:[22,32],
-    text:'族里的叔伯找上门，说你一个未嫁的女子抛头露面，"辱没门风"。\n他们要你把铺子交给族里"代管"。',
+    text:s=>s.gender==='f'
+      ?'族里的叔伯找上门，说你一个未嫁的女子抛头露面，"辱没门风"。\n他们要你把铺子交给族里"代管"。'
+      :'族里的叔伯找上门，说你嘴上没毛、压不住场面，"坏了门风"。\n他们要你把铺子交给族里"代管"。',
     choices:[
       { label:'把账本摔在他们面前', check:{ stat:'wit', dc:48 },
         eff:{ fame:8, network:-4, wit:4 }, res:'你一条一条念：这三年，铺子给族里交了多少。念完，没人再提"代管"。', flag:{ 立住:true },
@@ -1572,7 +1608,7 @@ const EVENTS = [
   { id:'r05', t:'漕船', ch:'米粮', age:[28,50], cond:s=>s.trade==='grain',
     text:'漕运的粮船要包给商户，一年三百石，稳赚。\n但漕帮的规矩：先交一百两"押船银"，出了事自己担。',
     choices:[
-      { label:'交押银，把漕运的活接下来', eff:{ money:-100, network:10, fame:6 }, res:'三百石一年，稳当。漕帮的人从此叫你"东家"，不再叫你"那小娘子"。', flag:{ 漕运:true }, boost:4 },
+      { label:'交押银，把漕运的活接下来', eff:{ money:-100, network:10, fame:6 }, res:'三百石一年，稳当。漕帮的人从此叫你"东家"，不再叫你"那个摆摊的"。', flag:{ 漕运:true }, boost:4 },
       { label:'不交，自己雇船走'  , check:{ stat:'luck', dc:48 },
         eff:{ money:70, wit:4 }, res:'你自己雇了三条船。走成了，省下押银，多赚七十两。',
         fail:{ eff:{ money:-70 }, res:'船在瓜洲搁浅，米受了潮。你赔了七十两。' } },
@@ -1874,7 +1910,7 @@ const ENDINGS = [
     txt:'你的绸缎进了宫。册子上写着"大梁西市，女商某氏"。\n你站在宫墙外，看着运货的车一辆辆进去，忽然想起十六岁那天，三尺布摊上压着的那枚铜钱。\n后来有人说，宫里的娘娘夸过一匹料子，说那颜色"像下过雨的青石"。那是你染的。' },
   { id:'saltking', rank:'甲', n:'盐枭', epi:'半座城的盐，都要经你的手',
     cond:s=>!!s.flag.盐商 && s.money>=400,
-    txt:'盐船一条接一条，从你的码头上过。\n官府三次想动你，三次都有人先递了话。你不再是那个西市摆摊的小娘子了，你是"某东家"。\n只是每次过江，你都要在船头站一会儿。风吹得眼睛疼。' },
+    txt:'盐船一条接一条，从你的码头上过。\n官府三次想动你，三次都有人先递了话。你不再是那个西市摆摊的年轻人了，你是"某东家"。\n只是每次过江，你都要在船头站一会儿。风吹得眼睛疼。' },
   { id:'sister', rank:'甲', n:'母女同堂', epi:'她算账比你快',
     cond:s=>!!s.flag.念儿承业 && s.money>=250,
     txt:'念儿接过了账本，你退到后堂去晒药。\n她做的第一件事，是把你当年记的那本《市易杂记》重新誊了一遍，添了批注。\n你看着那本新账，忽然想：这大概就是"活着"的样子。' },
@@ -1895,7 +1931,7 @@ const ENDINGS = [
     txt:'《苏氏分色法》抄了三十本，最后传到了第二代、第三代。\n后来有人在府城的书铺里见过一本，扉页上写着两个名字：\n一个是苏掌事，一个是你。\n再后来，抄本变成了刻本，刻本上没了名字，只剩下一句"传自西市"。' },
   { id:'rich', rank:'甲', n:'富甲一方', epi:'西市半条街，都写着你的姓',
     cond:s=>!s.flag.黑心 && (s.money>=700 || (!!s.flag.田产 && s.money>=420) || (!!s.flag.铺面 && s.money>=430)),
-    txt:'你的铺子从一间变成七间，从西市开到码头。\n有人来求你写一张条子，有人来求你赊一批货。你都应了，也都在账上记得清清楚楚。\n只是没人再叫你"小娘子"了。他们都叫你"东家"。\n你有时候会想，那个十六岁在墙根支摊的自己，会不会喜欢现在的你。' },
+    txt:'你的铺子从一间变成七间，从西市开到码头。\n有人来求你写一张条子，有人来求你赊一批货。你都应了，也都在账上记得清清楚楚。\n只是没人再叫你的名字了。他们都叫你"东家"。\n你有时候会想，那个十六岁在墙根支摊的自己，会不会喜欢现在的你。' },
   { id:'hermit', rank:'丙', n:'退隐', epi:'兰草比账本安静',
     cond:s=>!!s.flag.收手,
     txt:'你把招牌摘下来那天，风很大。匾额在墙上挂了三十年，取下来时，墙皮跟着掉了一块。\n你在院子里种了两盆兰，每天浇水，看叶子一天天长。\n偶尔有人来问当年的事，你说记不清了。\n其实你记得。只是不想再算一遍。' },
@@ -2140,7 +2176,7 @@ function newState(originId, talents, gender, tradeId){
   const tr = TRADES.find(x=>x.id===tradeId) || TRADES[0];
   const s = {
     ver:3, origin:o.id, originName:o.name, talents:talents.map(t=>t.id),
-    gender:gender||'f', trade:tr.id, tradeName:tr.n,
+    gender:gender||'m', trade:tr.id, tradeName:tr.n,
     spouse:null, kids:[],
     age:START_AGE, turn:0, maxTurn:MAX_TURN,
     boost:0,
@@ -2213,6 +2249,25 @@ const GENDERS = [
   { id:'f', n:'女', d:'女子从商，处处是门槛，也处处是空子。' },
   { id:'m', n:'男', d:'男子当家，名正言顺，却也背着一族的指望。' }
 ];
+
+/* ============ 性别称谓助手 ============
+   规则：所有涉及主角性别的文案，一律走这里，禁止硬写「她/他」「娘子/姑娘」。
+   text / res 都可以写成 s=>`...${G(s).self}...` 的函数形式。 */
+function G(s){
+  const f = !s || s.gender !== 'm';
+  return {
+    f,
+    ta:   f ? '她' : '他',        // 主角第三人称
+    self: f ? '小娘子' : '小掌柜',  // 街面上叫主角
+    young:f ? '姑娘' : '小哥',      // 长辈/掌柜叫主角
+    person:f ? '女子' : '后生',     // 旁人议论主角
+    elder:f ? '姑姑' : '叔叔',      // 小孩叫主角
+    parent:f ? '娘' : '爹',        // 子女叫主角
+    kin:  f ? '贤侄女' : '贤侄',    // 长辈叫主角
+    wife: f ? '丈夫' : '妻子',      // 主角的配偶
+    spouseCall: f ? '掌柜' : '当家的'
+  };
+}
 
 /* 营生：决定起手、流水加成与专属故事线 */
 const TRADES = [
@@ -2537,6 +2592,23 @@ function choose(ev, i){
   const income = 3 + Math.floor((S.wit + S.network) / 22) + Math.floor((S.boost||0) * 0.6) + tr.inc;
   S.money += income;
 
+  // 时代压力：四境真正影响生意，而不是只当背景旁白
+  const era = eraOf(S.age);
+  let eraAdj = 0, eraNote = '';
+  if(era === '承平'){ eraAdj = 1; }
+  else if(era === '新政'){
+    eraAdj = -(2 + Math.floor(Math.max(0,S.money) / 400));   // 商税渐重，家底越厚抽得越狠
+    eraNote = '商税';
+  } else if(era === '党争'){
+    eraAdj = -1;
+    if(Math.random() < 0.22){ S.fame = clamp(S.fame - 2, 0, 100); eraNote = '站队不清，名声受累'; }
+  } else if(era === '兵事'){
+    eraAdj = (S.trade === 'grain') ? 3 : (S.trade === 'med' ? 2 : -3);  // 粮药疯涨，其余萧条
+    eraNote = (S.trade === 'grain' || S.trade === 'med') ? '兵荒里的行情' : '兵荒，市面萧条';
+  }
+  S.money += eraAdj;
+  S.eraNote = eraNote;
+
   // 天赋每回合收益
   S.talents.forEach(id=>{
     const t = TALENTS.find(x=>x.id===id);
@@ -2602,7 +2674,7 @@ function renderResult(c, branch, before, recovered, checked, income){
       <div class="kicker">${stageOf(S.age)}　${curEvent.ch?'· '+curEvent.ch+'　':''}第 ${S.turn} 回 · 已 定</div>
       <h2>${curEvent.t}</h2>
       ${verdict}
-      <div class="body">${branch.res}</div>
+      <div class="body">${typeof branch.res==='function' ? branch.res(S) : branch.res}</div>
       <div class="amb">${ambient(S)}</div>
       <div class="delta">${rows.join('')||'<span>无变化</span>'}</div>
       <div class="choices"><button class="btn primary" id="go">继 续</button></div>
@@ -2615,6 +2687,171 @@ function renderResult(c, branch, before, recovered, checked, income){
     nextTurn();
   };
 }
+
+/* ======================= 字号传承（第二世） ======================= */
+/* 原则：传下去的是「招牌、家训、人脉、旧怨」，不是把数值刷一遍。
+   第二代起手强在底子，不强在钱——钱继承 15%，声望 25%，才学 15%。 */
+function packHouse(s){
+  const keep = {};
+  for(const k in s.flag){
+    const ks = String(k);
+    if(ks.startsWith('字号:') || ks.startsWith('家训') ||
+       ['善名','信义','旧账','官商','业大','把柄','盐商','皇商候选','旧友','仇家'].includes(ks)){
+      keep[ks] = s.flag[k];
+    }
+  }
+  return {
+    shopName: s.houseName || (s.originName + '·' + s.tradeName),
+    gen: s.gen || 1,
+    origin: s.origin, trade: s.trade, gender: s.gender,
+    money: s.money, fame: s.fame, network: s.network, wit: s.wit,
+    talents: (s.talents || []).slice(0, 1),
+    flags: keep
+  };
+}
+function beginHouse(h){
+  const tals = (h.talents || []).map(id => TALENTS.find(t => t.id === id)).filter(Boolean);
+  S = newState(h.origin || 'fallen', tals, h.gender || 'm', h.trade || 'silk');
+  S.gen = (h.gen || 1) + 1;
+  S.history = [];
+  S.money   = Math.min(260, Math.round((h.money || 0) * 0.15) + 20);
+  S.fame    = clamp(Math.round((h.fame || 0) * 0.25) + 8, 0, 100);
+  S.network = clamp(Math.round((h.network || 0) * 0.20), 0, 100);
+  S.wit     = clamp(Math.round((h.wit || 0) * 0.15) + 5, 0, 100);
+  Object.assign(S.flag, h.flags || {});
+  if(h.shopName){
+    S.flag['字号:' + h.shopName] = true;
+    S.houseName = h.shopName;
+  }
+  // 每代继承一条家训，轮换给出不同的起手底子
+  const precepts = [
+    { n:'家训·不赊账', st:{ wit:6 },   d:'一手交钱，一手交货。字号靠这个立住。' },
+    { n:'家训·不欺客', st:{ fame:8 },  d:'秤上不亏人，回头客比新客值钱。' },
+    { n:'家训·留后手', st:{ network:5 }, d:'账上永远留三成现银，天塌下来能撑三个月。' }
+  ];
+  const p = precepts[(S.gen - 2 + precepts.length) % precepts.length];
+  if(p){
+    S.flag[p.n] = true;
+    for(const k in p.st){ S[k] = clamp(S[k] + p.st[k], 0, 100); }
+  }
+  S.history.push({ age: START_AGE, t: '承继字号', c: (h.shopName || '家业') + ' · 第 ' + S.gen + ' 代' });
+  saveGame();
+  nextTurn();
+}
+
+/* ======================= 商户专业线 · 新增事件 ======================= */
+/* 目的：让玩家感觉自己在「经营」，不是只在抽人生。
+   每一件都对应真实的商道难题：账期、验货、打点、拆台、伙计、分号、采买。 */
+const EXTRA_EVENTS = [
+  { id:'k01', t:'账期', ch:'商道', age:[20,62],
+    text:'老主顾要赊三个月，说得轻描淡写：都是熟人，还怕我跑了？\n账上现银只够撑到月底，可他一年能走你三成的货。',
+    choices:[
+      { label:'赊。老客比现银贵', eff:{ money:-25, network:8, fame:3 }, res:'你按下手印。月底差点发不出工钱，你把自家的一对银烛台当了。\n那人后来不但按月结清，还带了两个新客来。', flag:{ 赊账网:true } },
+      { label:'不赊，改成一月一结', check:{ stat:'wit', dc:42 },
+        eff:{ money:10, wit:4, network:-3 }, res:'你把话说得很软，规矩定得很硬。他脸色不好看，还是签了。\n此后人人都知道，你这字号不赊。',
+        fail:{ eff:{ money:-15, network:-8 }, res:'他甩了袖子走人。当月少了三分之一的流水，伙计们说话都轻了。' } },
+      { label:'折中：先赊一半，余下的押货', eff:{ money:-8, network:5, wit:5 }, res:'你收了他两匹上好湖绸做押。三个月后他结清，押货原样退回去。\n他说：会做生意的，都这么干。', flag:{ 稳重:true } }
+    ] },
+
+  { id:'k02', t:'验货', ch:'商道', age:[22,62],
+    text:'新到的三十匹绸里，有八匹是次等货——染得不匀，光下一照就露。\n供货的牙人说：混在里面，没人看得出。退回去，这一趟你就白跑了。',
+    choices:[
+      { label:'整批退回，还要赔脚钱', eff:{ money:-40, fame:10, network:-4 }, res:'你当着他的面把八匹挑出来，剪了当抹布。\n牙人骂你死脑筋。三年后，府城最好的成衣铺只从你这儿进货。', flag:{ 验货严:true } },
+      { label:'次等货低价另卖，明说', eff:{ money:12, wit:6 }, res:'你在门口挂了块小牌：次绸八匹，半价，明码。\n两天卖光。有人说，这家字号连次货都不骗人。', flag:{ 明码:true } },
+      { label:'混进去，赚这一趟', check:{ stat:'luck', dc:48 },
+        eff:{ money:65, fame:-6 }, res:'三个月没人发现。你在账上多记了一笔，也在心里多记了一笔。',
+        fail:{ eff:{ money:-30, fame:-14 }, res:'一个老客拿着掉色的衣裳堵在门口，从早站到晌午。\n你退了钱，还赔了两匹新的。那天之后，他再没来过。', flag:{ 黑心:true } } }
+    ] },
+
+  { id:'k03', t:'年节的礼', ch:'商道', age:[26,64],
+    text:'年关近了。管着市舶的吏员、管着街面的坊正、还有那位一年见不到两次的县丞。\n礼单要列，分寸要拿——送重了是行贿，送轻了是不懂事。',
+    choices:[
+      { label:'照规矩送，不多不少', eff:{ money:-30, network:6 }, res:'礼送到，话不多说。开春衙门查账，你的册子被翻了过去，没停。' },
+      { label:'加厚一倍，把路子铺开', check:{ stat:'network', dc:50 },
+        eff:{ money:-70, network:14, fame:3 }, res:'县丞收下了，回了一张帖子。此后三年，官面上的事你少走了很多弯路。', flag:{ 官商:true },
+        fail:{ eff:{ money:-70, fame:-6 }, res:'礼被退了回来，附一句"不敢当"。你把东西搬回家，在堂上坐了很久。' } },
+      { label:'一文不送，把账做干净', eff:{ fame:8, network:-6, wit:4 }, res:'你说：我这一辈子，只跟账打交道。\n那年查账查得最凶，你是街上唯一没被带走问话的。', flag:{ 清白:true } }
+    ] },
+
+  { id:'k04', t:'街上的闲话', ch:'商道', age:[24,66],
+    text:'有人在茶楼里说，你的货掺了假、秤上短了两钱。\n话传了三天，两个老客来问，一个新客没来。你查出来，是对门放的话。',
+    choices:[
+      { label:'当街摆秤，让人随便称', check:{ stat:'fame', dc:40 },
+        eff:{ fame:12, money:-10 }, res:'你把秤搬到门口，挂了块牌：短一两，赔十两。\n站了一天，称了七十多回，没一两差。此后那闲话没人再提。',
+        fail:{ eff:{ fame:-8, stamina:-6 }, res:'人来得不多，反而像心虚。你在门口站到天黑，风把牌子吹倒了。' } },
+      { label:'去找对门，把话摊开', eff:{ network:-5, wit:6, fame:3 }, res:'你把茶推到他面前：要斗，明着斗。\n他笑了笑，说没有的事。半年后他的铺子关了，你没去送。' },
+      { label:'不理，做生意靠货不靠嘴', eff:{ stamina:-4, fame:-4, money:6 }, res:'你只管做货。闲话淡了，但那两个来问的老客，从此只买小件。' }
+    ] },
+
+  { id:'k05', t:'伙计的手', ch:'商道', age:[24,60], cond:s=>!!(s.boost>=2 || s.money>=200),
+    text:'后仓少了两匹绢。管事的说是数目记错了，你自己翻了三个月的册子。\n偷货的是跟了你六年的老伙计，家里有个病着的娘。',
+    choices:[
+      { label:'私下问，扣工钱，留人', eff:{ money:-6, network:6, fame:3 }, res:'他在你面前跪下。你扶他起来，只说了一句：下不为例。\n他后来在你铺子里做到老，从没再动过一匹布。', flag:{ 旧仆:true } },
+      { label:'报官，立规矩', eff:{ fame:6, network:-8, money:8 }, res:'官差把人带走那天，其他伙计都低着头。\n此后铺子里再没丢过东西，也没人再多说一句话。' },
+      { label:'当没看见，往后自己盯紧', eff:{ stamina:-8, wit:4 }, res:'你什么也没说，从此每旬自己盘一次货。\n三个月后他辞了工，走前把两匹绢的钱放在柜台上。' }
+    ] },
+
+  { id:'k06', t:'立块招牌', ch:'商道', age:[26,42],
+    text:'铺子做了十年，还是那块白木牌。有人劝你：该请人写块匾了，字号得有个名。\n写字的老先生要二十两，说：名字你自己想。',
+    choices:[
+      { label:'用自己的姓，加一个「记」', eff:{ money:-20, fame:6 }, res:'匾挂上去那天，你在门口站了很久。\n从此这街上的人不说"那家铺子"，说"某记"。', flag:{ 立匾:true } },
+      { label:'取个意头，要稳要长', eff:{ money:-20, fame:8, luck:5 }, res:'先生提笔写了两个字，说：做生意，最怕的不是穷，是急。\n你把这两个字挂在最显眼的地方。', flag:{ 立匾:true, 家训·不急:true } },
+      { label:'不挂，钱留着进货', eff:{ money:25, wit:3 }, res:'你把钱进了两批好货。三年后街坊还是叫你"某家那个"。' }
+    ] },
+
+  { id:'k07', t:'第二间铺子', ch:'商道', age:[32,60], cond:s=>s.money>=260,
+    text:'码头那边有个铺面要转，位置好，租子贵。盘下来，你的现银就见底。\n老账房劝你：一家店能守住，两家店就要看人。',
+    choices:[
+      { label:'盘下来，派最信的人去守', eff:{ money:-180, network:8, fame:8 }, res:'分号开张那天，你站在码头看了一整天船。\n第一年不赚，第二年回本，第三年，那间分号的流水超过老铺。', flag:{ 分号:true }, boost:2 },
+      { label:'盘下来，自己两头跑', eff:{ money:-180, stamina:-14, wit:6, fame:6 }, res:'你一天跑两趟，鞋底磨穿了两双。\n两家店都看着，可你照镜子时，看见鬓角白了一片。', flag:{ 分号:true } },
+      { label:'不盘，把老铺做深', eff:{ money:20, wit:5 }, res:'你把老铺的后仓扩了一倍，专做熟客的定制。\n别人开三家，你只开一家，可你这一家的回头客最多。', flag:{ 精铺:true } }
+    ] },
+
+  { id:'k08', t:'官府的采买', ch:'商道', age:[34,56], cond:s=>s.fame>=45,
+    text:'府衙要采一批冬衣给边军，数目不小，账期却拖到明年。\n管事的人话说得客气：这是给朝廷办事，亏不了你。',
+    choices:[
+      { label:'接。朝廷的账，赖不掉', check:{ stat:'network', dc:52 },
+        eff:{ money:60, fame:14 }, res:'货交了，钱拖了八个月，最后连本带息结了。\n从此府衙的单子，年年有你一份。', flag:{ 皇商候选:true },
+        fail:{ eff:{ money:-90, fame:4 }, res:'货交了，钱一直没到。你去衙门问了七回，回回都让你等。\n那年冬天，你把自家的棉衣当了给伙计发工钱。' } },
+      { label:'接，但要一半现银', eff:{ money:20, fame:8, wit:5 }, res:'你把话说得滴水不漏。管事的人笑了笑：会算账。\n单子给了别人，可你的名字留在了册子上。' },
+      { label:'不接，官账最难要', eff:{ money:5, wit:3 }, res:'你没去争。那年冬天，旁边两家接了单子的铺子，倒了一家。' }
+    ] },
+
+  { id:'k09', t:'老客的托付', ch:'支线', age:[40,66], cond:s=>!!(s.flag.赊账网 || s.flag.稳重 || s.network>=45),
+    text:'一位老客病重，让人抬着来铺子里。他从怀里摸出一张纸：三十年的账，一笔没欠。\n他说：我死后，儿子不成器。你能不能替我看三年账？',
+    choices:[
+      { label:'应下，白看三年', eff:{ money:-20, fame:12, network:8 }, res:'三年里你替他堵了七次窟窿。他儿子后来做了正经营生。\n每年清明，他家都会在你门口放一壶酒。', flag:{ 义账:true } },
+      { label:'应下，按行价收账', eff:{ money:40, network:5, wit:4 }, res:'你把账看得极细，一文不错。\n钱是收了，可那壶清明的酒，一直没有来过。' },
+      { label:'婉拒，怕担不起', eff:{ wit:2, fame:-3 }, res:'你说自己年纪也大了。他点点头，让人抬走了。\n那年冬天他走了，你去吊了，站在最后一排。' }
+    ] },
+
+  { id:'k10', t:'乱世里的价', ch:'商道', age:[58,74],
+    text:'兵事一起，米价一个月翻了三倍。仓里还有四百石，够你吃三年。\n门外排着人，有人拿首饰来换，有人抱着孩子。',
+    choices:[
+      { label:'开仓平价，限每人一斗', eff:{ money:-120, fame:20 }, res:'你派伙计在门口维持秩序，自己站在仓里看秤。\n那一个月，这条街上没人饿死。后来有人给你立了长生牌位。', flag:{ 善名:true, 大善:true } },
+      { label:'按市价卖，不多要一分', eff:{ money:180, fame:2 }, res:'你没抬价，也没让价。有人说你冷，有人说你公道。\n你把赚来的银子，悄悄捐了一半给城外的粥棚。', flag:{ 善名:true } },
+      { label:'囤着，等再涨一波', check:{ stat:'luck', dc:55 },
+        eff:{ money:300, fame:-14 }, res:'你赌对了。银子堆满半间屋，可你不敢从正门出去。', flag:{ 黑心:true },
+        fail:{ eff:{ money:-60, fame:-20 }, res:'三天后官府的平粜令下来，米价一夜跌回原处。\n你的仓空了，名声也空了。' } }
+    ] },
+
+  { id:'k11', t:'立块家训碑', ch:'支线', age:[52,70], cond:s=>!!(s.money>=180 || s.fame>=50),
+    text:'族里说要修祠堂，问你出多少。你看着院里那棵老槐树，忽然想起十六岁那年。\n你想在碑上刻一句话，给后来的人看。',
+    choices:[
+      { label:'刻：账要清，人要直', eff:{ money:-60, fame:10, wit:4 }, res:'石匠刻了七天。碑立起来那天，族里的人都来了。\n后来你孙辈念的第一句家训，就是这六个字。', flag:{ 家训·账清人直:true } },
+      { label:'刻：留三成现银', eff:{ money:-60, fame:6, network:4 }, res:'有人笑你俗。你说：饿过一次的人，才懂这句话。\n此后三代，你家没断过粮。', flag:{ 家训·留后手:true } },
+      { label:'不刻字，只捐钱', eff:{ money:-50, fame:6 }, res:'碑上只有捐银的数目。你站在人群后面，看了一会儿就走了。' }
+    ] },
+
+  { id:'k12', t:'孙儿问业', ch:'晚年', age:[64,75], cond:s=>s.kids.length>=1,
+    text:'孙儿十六了，跟你当年一样大。他问你：爷爷（奶奶）那时候，为什么非要自己做生意？\n他手里攥着一本你早年的账册，纸都黄了。',
+    choices:[
+      { label:'把当年的事，一件一件讲给他听', eff:{ fame:8, wit:6, stamina:-6 }, res:'你讲了整整一个下午。讲到当银烛台那段，你自己也笑了。\n他听完说：我记住了。你不知道他记住的是哪一句。', flag:{ 传家:true } },
+      { label:'只说一句：别学我，太难了', eff:{ wit:4, fame:2 }, res:'他点点头，眼睛却看着别处。\n你知道他没听进去——你十六岁的时候，也没听。' },
+      { label:'把账册给他，让他自己算', eff:{ wit:8, network:4 }, res:'他算了三个晚上，算出你第一年亏了十七两。\n他抬头说：那你还做？你说：第二年就赚了。', flag:{ 传家:true } }
+    ] }
+];
+EVENTS.push(...EXTRA_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
@@ -2663,11 +2900,14 @@ function doEnding(forceId){
         <div class="list">${ACHIEVEMENTS.map(a=>`<span class="it ${gotAch.includes(a.id)?'got':''}" title="${a.d}">${gotAch.includes(a.id)?a.n:'？'}</span>`).join('')}</div>
       </div>
       <button class="btn primary" id="poster" style="margin-top:16px">生 成 结 局 海 报</button>
+      ${(S.kids.length>0 || S.money>=150) ? `<button class="btn" id="heir" style="text-align:center;letter-spacing:3px;border-color:rgba(201,162,39,.55);color:#e8c877">承 继 字 号 · 第 ${(S.gen||1)+1} 代</button>` : ''}
       <button class="btn" id="again" style="text-align:center;letter-spacing:3px">再 来 一 世</button>
       <button class="btn ghost" id="home">回到封面</button>
     </div>`;
 
   document.getElementById('poster').onclick = ()=>{ sfx.tap(); showPoster(end, score); };
+  const heirBtn = document.getElementById('heir');
+  if(heirBtn) heirBtn.onclick = ()=>{ sfx.page(); beginHouse(packHouse(S)); };
   document.getElementById('again').onclick = ()=>{ renderCover(); window.scrollTo(0,0); };
   document.getElementById('home').onclick = ()=>{ renderCover(); window.scrollTo(0,0); };
   window.scrollTo(0,0);
