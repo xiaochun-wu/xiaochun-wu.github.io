@@ -2197,6 +2197,7 @@ function newState(originId, talents, gender, tradeId){
     gender:gender||'m', trade:tr.id, tradeName:tr.n,
     spouse:null, kids:[],
     rel:{}, chapter:0, rumor:null, rumorAdj:0, place:'west', shopLv:1,
+    mz:{ 市:0, 官:0, 行:0 },
     age:START_AGE, turn:0, maxTurn:MAX_TURN,
     boost:0,
     money:o.st.money, fame:clamp(o.st.fame,0,100), stamina:clamp(o.st.stamina,0,100),
@@ -2344,6 +2345,7 @@ function hud(){
       ${S.kids.length?`<span class="money">子女<b>${S.kids.length}</b></span>`:''}
     </div>
     <div class="hud-stats">名<span class="v">${S.fame}</span>力<span class="v">${S.stamina}</span>人<span class="v">${S.network}</span>才<span class="v">${S.wit}</span>运<span class="v">${S.luck}</span></div>
+    ${(S.mz && (S.mz.市||S.mz.官||S.mz.行)) ? `<div class="hud-stats" style="opacity:.82">市井<span class="v">${S.mz.市||0}</span>官面<span class="v">${S.mz.官||0}</span>行会<span class="v">${S.mz.行||0}</span></div>` : ''}
   </div>`;
 }
 
@@ -2661,6 +2663,11 @@ function choose(ev, i){
   if(branch.flag) Object.assign(S.flag, branch.flag);
   if(branch.place) S.place = branch.place;
   if(branch.shopLv) S.shopLv = Math.max(S.shopLv||1, branch.shopLv);
+  // 名声三分：市井口碑 / 官面评价 / 行会地位，各走各的路
+  if(branch.mz){
+    S.mz = S.mz || { 市:0, 官:0, 行:0 };
+    for(const k in branch.mz){ S.mz[k] = clamp((S.mz[k]||0) + branch.mz[k], 0, 100); }
+  }
   // 人物关系：每个常驻人物一条独立好感线
   if(branch.rel){
     S.rel = S.rel || {};
@@ -2680,8 +2687,10 @@ function choose(ev, i){
   // 街坊人情：左右邻铺处得好，客流会上来
   const r = S.rel || {};
   const nbBonus = ((r['左邻']||0) >= 4 ? 1 : 0) + ((r['右邻']||0) >= 4 ? 1 : 0);
+  const mz = S.mz || {};
+  const mzBonus = ((mz.市||0) >= 40 ? 1 : 0) + ((mz.行||0) >= 40 ? 1 : 0);
   const income = 3 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
-               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 2 + nbBonus;
+               + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 2 + nbBonus + mzBonus;
   S.money += income;
 
   // 时代压力：四境真正影响生意，而不是只当背景旁白
@@ -3585,7 +3594,7 @@ const SHOP_EVENTS = [
   { id:'sh3', t:'对门也盘下来', ch:'商道', age:[40,66], cond:s=>(s.shopLv||1)===3,
     text:'对门那家关了三年，门板都朽了。房东挂了个价，没人接。\n若是盘下来，你这条街上就再没有对门。\n老伙计说：东家，一家独大了，就没人陪你练手了。',
     choices:[
-      { label:'盘。这条街我说了算', need:s=>s.money>=650,
+      { label:'盘。这条街我说了算', need:s=>s.money>=480,
         eff:{ money:-650, fame:18, network:8 }, shopLv:4, res:'两扇门对开着，中间那条街成了你的过道。\n你在门口摆了张椅子，每天坐一会儿，看着人来人往。', boost:2 },
       { label:'不盘。留个对门，逼自己别懒', eff:{ wit:8, fame:4 }, res:'你把价压了三年，那间房一直空着。\n有人问为什么，你说：我得看得见对面还有人。' },
       { label:'盘下来，改成义仓或学馆', eff:{ money:-650, fame:22 }, shopLv:4, res:'你把对门改成了不收钱的学堂，请先生教街上的孩子。\n有人说你傻。你说：这条街得有点别的声。', flag:{ 街学:true } }
@@ -3630,6 +3639,63 @@ const SHOP_EVENTS = [
     ] }
 ];
 EVENTS.push(...SHOP_EVENTS);
+
+/* ======================= 名声三分 ======================= */
+/* 市井口碑：街坊、散客、善举；官面评价：衙门、捐纳、义商；行会地位：同行、行规、会首。
+   三条线可以分叉：市井高而官面低，照样站不住；官面高而市井低，走在街上没人理。 */
+const REP_EVENTS = [
+  { id:'mz1', t:'街坊替你说话', ch:'支线', age:[26,64], cond:s=>((s.mz||{}).市||0)>=8,
+    text:'府里要重新丈量街面，按门面宽窄加税。\n量到你门口时，左邻右邻都出来了，站成一排。\n姓陈的先开口：这条街上的事，得先问问我们。',
+    choices:[
+      { label:'谢过街坊，主动多认一成税', eff:{ money:-40, fame:6 }, mz:{ 市:10, 官:5 }, res:'你说：我多出这一成，别家轻些。\n量地的人愣了愣，把册子改了。这条街上的人都记住了这句话。' },
+      { label:'跟着街坊一起顶着', check:{ stat:'fame', dc:46 },
+        eff:{ money:10, fame:4 }, mz:{ 市:14, 官:-8 }, res:'一街人顶了三天，衙门最后按旧尺算。\n你成了这条街上说话最管用的那个；衙门的人，往后见你就绕。',
+        fail:{ eff:{ money:-60, fame:-4 }, mz:{ 市:8, 官:-10 }, res:'顶到最后还是照新尺加税，还罚了"聚众"两个字。\n街坊谢你，可你账上少了一大截。' } },
+      { label:'躲到后堂，让街坊去说', eff:{ money:-10 }, mz:{ 市:-6 }, res:'你听见外面吵，没出去。\n最后税加了，街坊散了，有人回头看了一眼你的门。' }
+    ] },
+
+  { id:'mz2', t:'一块义商的匾', ch:'支线', age:[30,62], cond:s=>(s.fame>=40 || ((s.mz||{}).官||0)>=6),
+    text:'衙门要给几家捐过钱的商户挂"义商"的匾，说是褒奖。\n匾挂上，往后查账、摊派，都会松一些。\n可挂上之后，这条街上的人看你的眼神就不一样了——你成了"官家的人"。',
+    choices:[
+      { label:'挂。官面好走，生意好做', eff:{ money:-60, fame:10 }, mz:{ 官:14, 市:-6 }, res:'匾挂上去，金漆很亮。\n当天就有两个官面上的单子找上门。街上有人私下说：他如今不一样了。', flag:{ 义商:true } },
+      { label:'捐钱，但匾不要', eff:{ money:-60, fame:8 }, mz:{ 官:8, 市:6 }, res:'你说：钱我出，匾就不必了。\n衙门的师爷看了你一眼：你这个人，有意思。街上的人倒觉得你实在。', flag:{ 不挂匾:true } },
+      { label:'不捐，匾也不要', eff:{ money:10, wit:3 }, mz:{ 官:-8 }, res:'你把话说得很客气，人送走了。\n那年查账，你家翻得最细。' }
+    ] },
+
+  { id:'mz3', t:'行会要立规矩', ch:'支线', age:[32,62], cond:s=>(s.fame>=45 || !!s.flag.会首 || ((s.mz||{}).行||0)>=6),
+    text:'行会要立规矩：新开的字号，头三年不许压价。\n定规矩的人，日后分利的时候也在前头。\n有人推你执笔。笔在桌上，墨都研好了。',
+    choices:[
+      { label:'执笔。规矩我来写', eff:{ fame:8, network:8 }, mz:{ 行:16, 市:-4 }, res:'你写的第一条是"不压价"，第二条是"老人带新人"。\n此后行会开会，你的位子挪到了右手第一个。', flag:{ 执笔:true } },
+      { label:'不执笔，但愿意作保', eff:{ network:5, wit:4 }, mz:{ 行:8 }, res:'你在末尾签了名。\n执笔的是个老行尊，他抬头看你一眼：懂分寸。' },
+      { label:'不参与。规矩是管人的', eff:{ wit:3, money:10 }, mz:{ 行:-10 }, res:'你推说字丑。会开完，规矩照样立了，只是没有人替你留位子。' }
+    ] },
+
+  { id:'mz4', t:'三面难全', ch:'支线', age:[38,64], cond:s=>((s.mz||{}).市||0)+((s.mz||{}).官||0)+((s.mz||{}).行||0)>=22,
+    text:'同一件事，三面都来找你。\n行会要你联名压外帮；衙门要你出面劝住商户别再闹；街坊要你带头去衙门递状子。\n三件事办成了，都是人情；可办哪一件，就要得罪另外两件。',
+    choices:[
+      { label:'站行会。同行才是饭碗', eff:{ network:8 }, mz:{ 行:18, 市:-8, 官:-6 }, res:'你在联名状上第一个签名。外帮被挤走了，行会里从此有人叫你一声"前辈"。\n街坊说话时，声音低了些。' },
+      { label:'站官面。往后的路在衙门', eff:{ money:60 }, mz:{ 官:18, 市:-6, 行:-8 }, res:'你替衙门劝住了商户，摊派也替你减了。\n可那天晚上，左邻的灯亮到很晚，没过来敲门。' },
+      { label:'站街坊。这条街才是根', eff:{ fame:8 }, mz:{ 市:18, 官:-10, 行:-6 }, res:'你带着二十几个人去递了状子，跪在衙门口。\n行会的人后来见你，只说"忙"。可这条街上，谁家有事都先找你。' },
+      { label:'三面都推，说自己病着', eff:{ stamina:6, wit:2 }, mz:{ 市:-5, 官:-4, 行:-4 }, res:'你在家躺了七天。\n三件事都办了，也都办得不好。没人来找你，也谁都没得罪透。' }
+    ] },
+
+  { id:'mz5', t:'市井里的一句话', ch:'', age:[24,58], once:false,
+    text:'你在街上听见两个妇人说话。\n一个问：那家铺子怎么样？\n另一个想了想，说了一句很短的评价。',
+    choices:[
+      { label:'走过去，笑着说句客气话', eff:{ fame:2 }, mz:{ 市:5 }, res:'两人愣了一下，随即笑起来。\n那句评价后来变成了这句话：这家人不错，起码有礼。' },
+      { label:'装作没听见', eff:{ wit:2 }, res:'你走过去了。那句话是好是坏，你始终不知道。' },
+      { label:'回头把价降一点，做给街上看', eff:{ money:-10, fame:3 }, mz:{ 市:7 }, res:'你把两样常用的货降了价牌。\n街上很快就传开了——那家铺子的东西，比别家便宜两文。', boost:0 }
+    ] },
+
+  { id:'mz6', t:'官面上的酒', ch:'', age:[28,62], once:false,
+    text:'衙门里的师爷请你去吃酒，说只是认识一下。\n席上还有四个商户，说话都很客气，谁也没提生意。\n散席时师爷拉住你，压低声音说了一句：往后有些事，先来找我。',
+    choices:[
+      { label:'应下，往后真的先去找他', eff:{ money:-30, network:6 }, mz:{ 官:10, 行:-4 }, res:'你成了师爷的"熟人"。\n有些事确实好办了，也有些事，从此说不清是谁的意思了。', flag:{ 官路:true } },
+      { label:'应下，但只办得清的事', eff:{ network:4, wit:4 }, mz:{ 官:6 }, res:'你把话说得留了余地：能办的我办，办不了的您担待。\n他笑了：你这个人，能处久。' },
+      { label:'推了这层关系', eff:{ wit:3, fame:2 }, mz:{ 官:-5, 市:3 }, res:'你说自己不懂官面上的规矩。\n他也没有勉强。此后该查的账，还是查。' }
+    ] }
+];
+EVENTS.push(...REP_EVENTS);
 
 /* ======================= 结局 ======================= */
 function doEnding(forceId){
