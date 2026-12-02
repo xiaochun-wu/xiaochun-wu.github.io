@@ -84,8 +84,16 @@
   .talent .r{position:absolute;right:12px;top:12px;font-size:10.5px;letter-spacing:2px}
   .talent b{font-size:15px;font-weight:normal;letter-spacing:2px;display:block;margin-bottom:6px}
   .talent .d{font-size:12.5px;color:var(--dim);line-height:1.75;padding-right:30px}
+  .talent.天{border-color:#7a5bb5;background:linear-gradient(135deg,rgba(140,90,200,.16),rgba(201,162,39,.10) 55%,transparent 75%);
+    box-shadow:0 0 0 1px rgba(160,110,220,.18) inset,0 0 18px rgba(140,90,200,.16)}
+  .talent.天 b{color:#e2c9ff;letter-spacing:3px}
+  .talent.天 .r{color:#c9a0f0;border:1px solid rgba(180,130,240,.5);border-radius:2px;padding:0 5px;top:11px}
+  .talent.S .r{border:1px solid rgba(201,162,39,.5);border-radius:2px;padding:0 5px;top:11px}
+  .talent.A .r{border:1px solid rgba(110,154,154,.45);border-radius:2px;padding:0 5px;top:11px}
+  .talent.B .r{border:1px solid rgba(107,127,150,.4);border-radius:2px;padding:0 5px;top:11px}
   .talent.B{border-color:#3a4a5c}.talent.B b{color:#9fb4cc}.talent.B .r{color:#6b7f96}
-  .talent.A{border-color:#4a3f6b}.talent.A b{color:#b0a0d8}.talent.A .r{color:#8577b0}
+  .talent.A{border-color:#3d5c5c;background:linear-gradient(135deg,rgba(110,170,170,.06),transparent 65%)}
+  .talent.A b{color:#9fc0c0}.talent.A .r{color:#6f9a9a}
   .talent.S{border-color:#6b5420;background:linear-gradient(135deg,rgba(201,162,39,.1),transparent 60%)}
   .talent.S b{color:var(--gold)}.talent.S .r{color:var(--gold)}
 
@@ -130,6 +138,16 @@
   .body{font-size:15px;line-height:2.15;color:#cec5b3;letter-spacing:.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:24px;min-height:80px}
   .choices{margin-top:34px;margin-bottom:6px}
   .choices::before{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,var(--line) 25%,var(--line) 75%,transparent);margin:26px 0 4px}
+  .roster{margin-top:10px;border-top:1px dashed rgba(255,255,255,.07);padding-top:8px}
+  .roster summary{font-size:12px;color:var(--gold2);letter-spacing:1px;cursor:pointer;list-style:none}
+  .roster summary::-webkit-details-marker{display:none}
+  .roster summary::before{content:'▸ ';color:var(--faint)}
+  .roster[open] summary::before{content:'▾ '}
+  .roster .rl{margin-top:7px}
+  .roster .rl>div{display:flex;gap:8px;font-size:11.5px;color:var(--dim);line-height:2;border-bottom:1px solid rgba(255,255,255,.03)}
+  .roster .pn{color:var(--ink);min-width:44px}
+  .roster .pp{color:var(--gold2);min-width:96px}
+  .roster .pv{color:var(--faint)}
   .delta{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 18px;font-size:12px}
   .amb{font-size:12.5px;color:#8d8477;line-height:1.95;letter-spacing:.4px;padding:2px 0 2px 11px;
     border-left:1px solid #2c2721;margin:-8px 0 2px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -324,7 +342,6 @@
   }
   .kicker{letter-spacing:6px;color:var(--dim)}
   .body{line-height:2.05;letter-spacing:.6px}
-  .body::first-letter{font-size:1.55em;color:var(--gold);line-height:1}
   .delta span{
     border:1px solid var(--line);border-radius:2px;padding:2px 7px;margin:3px 5px 0 0;
     font-size:11.5px;letter-spacing:.5px;background:rgba(255,255,255,.015);display:inline-block;
@@ -386,6 +403,8 @@ const ORIGINS = [
 /* ======================= 天赋 ======================= */
 /* r: 凡 B / 良 A / 珍 S ; w: 抽中权重 ; st: 初始属性 ; tick: 每回合结算 ; flag: 标记 */
 const TALENTS = [
+  { id:'t31', n:'紫微照命',   r:'天', w:3,  d:'你出生那夜，有人说是天上有星落了。气运 +18，声望 +10。', st:{ luck:18, fame:10 } },
+  { id:'t32', n:'算无遗策',   r:'天', w:3,  d:'别人算三遍，你一遍就够了，还能看出他错在哪。才学 +15，每回合多进 2 两。', st:{ wit:15 }, tick:{ money:2 } },
   { id:'t1',  n:'算盘成精',   r:'A', w:14, d:'一手算盘打得行云流水，每回合多进 3 两。', tick:{ money:3 } },
   { id:'t2',  n:'过目不忘',   r:'A', w:14, d:'见过的账、见过的人，一遍就记住。才学 +12。', st:{ wit:12 } },
   { id:'t3',  n:'面相和善',   r:'B', w:22, d:'谁见了都想跟你多说两句。人脉 +10、声望 +5。', st:{ network:10, fame:5 } },
@@ -2205,6 +2224,18 @@ const AMBIENT_SELF = [
   s=>s.fame>=60 ? '街上有人认出你，会停下来叫一声"东家"。你点头，心里没起什么波澜。' : '',
   s=>s.network>=65 ? '码头、衙门、行会，都有能说得上话的人。这份人情，是一寸一寸换来的。' : ''
 ];
+/* 下一步：每回合结算后给一条方向，免得玩家不知道自己在往哪走 */
+function nextHint(s){
+  const out = [];
+  const price = [0, 100, 230, 300];
+  const lv = s.shopLv || 1;
+  if(lv < 4 && price[lv]) out.push(`铺面升一级要 ${price[lv]} 两（现有 ${s.money}）`);
+  if(s.goal){ const g = goalOf(s.goal); if(g && !s.goalDone) out.push(`心愿未成：${g.n}`); }
+  if((s.staff||[]).length < 2 + lv && s.money >= 40) out.push('还能再添一个人手');
+  if(((s.mz||{}).行||0) >= 40) out.push('行会地位已够，流水额外 +1');
+  return out.slice(0, 2).join('　·　');
+}
+
 function ambient(s){
   const era = eraOf(s.age);
   const list = AMBIENT[era] || AMBIENT['承平'];
@@ -2289,7 +2320,7 @@ function drawTalents(){
     for(let i=0;i<pool.length;i++){ r -= pool[i].w; if(r<=0){ idx=i; break; } }
     out.push(pool.splice(idx,1)[0]);
   }
-  const order = {S:0,A:1,B:2};
+  const order = {天:0,S:1,A:2,B:3};
   out.sort((a,b)=>order[a.r]-order[b.r]);
   return out;
 }
@@ -2427,6 +2458,27 @@ function staffTop(){ // 能力最高的那一位，用于挖人、举荐类事�
   return (S.staff||[]).slice().sort((a,b)=>b.ab-a.ab)[0] || null;
 }
 
+/* ======================= 商籍等第（玩家自己的官阶） ======================= */
+/* 从摊贩一路到皇商，每一等都有名分、有门槛、有额外进项。 */
+const RANKS = [
+  { lv:1, n:'摊贩', d:'一块木板，一个背篓',           inc:0 },
+  { lv:2, n:'铺户', d:'有了自己的门面，入了商籍',       inc:1 },
+  { lv:3, n:'行商', d:'货走三县，字号有了名',           inc:2 },
+  { lv:4, n:'坐商', d:'两处铺面，坐地收利',             inc:3 },
+  { lv:5, n:'行会首事', d:'这条街的规矩由你定',         inc:4 },
+  { lv:6, n:'皇商', d:'替朝廷采办，通南北货路',         inc:6 }
+];
+function rankOf(s){
+  const lv = s.shopLv || 1;
+  if(s.flag && (s.flag.皇商候选 || s.flag.宫造) && (s.money||0) >= 400) return 6;
+  if(s.flag && s.flag.会首) return 5;
+  if(lv >= 4) return 4;
+  if(lv >= 3) return 3;
+  if(lv >= 2) return 2;
+  return 1;
+}
+function rankInfo(s){ return RANKS[rankOf(s)-1]; }
+
 /* ======================= 人生目标（自选主线） ======================= */
 /* 主线八章是「命」，这里给玩家一条「愿」：自己挑一件想做的事，
    达成了有奖励，也算一种结局依据。 */
@@ -2496,6 +2548,7 @@ function hud(){
       <span class="age">${eraOf(S.age)} · ${S.age} 岁</span>
       <span class="money">地界<b>${placeOf(S.place).n}</b></span>
       <span class="money">银钱<b>${S.money} 两</b></span>
+      <span class="money">商籍<b style="color:#e8c877">${(rankInfo(S)||{}).n||'摊贩'}</b></span>
       <span class="money">铺面<b>${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</b></span>
       <span class="money">人手<b>${(S.staff||[]).length}/${staffCap()}</b></span>
       ${S.goal ? `<span class="money">心愿<b style="color:${S.goalDone?'#8fbf87':'#e8c877'}">${(goalOf(S.goal)||{}).n||''}${S.goalDone?' ✓':''}</b></span>` : ''}
@@ -2694,7 +2747,7 @@ function renderCover(){
 /* ======================= 抽天赋 ======================= */
 function renderTalents(){
   phase = 'talent';
-  const rname = {B:'凡品',A:'良品',S:'珍品'};
+  const rname = {B:'凡品',A:'良品',S:'珍品',天:'天品'};
   const lg = loadArr(K_LGC).map(id=>TALENTS.find(t=>t.id===id)).filter(Boolean);
   app.innerHTML = `
     <div class="center fade">
@@ -2845,6 +2898,9 @@ function renderEvent(ev){
       <h2>${ev.t}</h2>
       <div class="body" id="body"></div>
       ${S.rumor ? `<div class="amb" style="border-left:2px solid rgba(201,162,39,.45);padding-left:10px;margin-top:12px;opacity:.9">市井传闻 · ${S.rumor.t}</div>` : ''}
+      ${(S.staff||[]).length ? `<details class="roster"><summary>手底下 ${S.staff.length} 个人 · 位子 ${staffCap()}</summary>
+        <div class="rl">${S.staff.map(m=>{ const p = postOf(m.post); return `<div><span class="pn">${m.n}</span><span class="pp">${p.n} · ${p.lv} 级</span><span class="pv">能 ${Math.round(m.ab)} · 情 ${Math.round(m.mo)}</span></div>`; }).join('')}</div>
+      </details>` : ''}
       <div class="choices" id="choices"></div>
     </div>`;
   typeText(document.getElementById('body'), tx, ()=>{
@@ -2922,6 +2978,13 @@ function choose(ev, i){
   // 子女去向：定了就不再改，后面的事件与结局都会认这个标记
   if(branch.trait && S.kids && S.kids[0]) S.kids[0].t = branch.trait;
   if(branch.goal) S.goal = branch.goal;
+  // 商籍晋升：等第变了就记一笔
+  if(S._rank !== undefined && S._rank !== rankOf(S)){
+    const rk = rankInfo(S);
+    S.history.push({ age:S.age, t:'商籍晋升', c:'晋为' + rk.n });
+    if(typeof toast === 'function') toast('商籍晋升 · ' + rk.n);
+  }
+  S._rank = rankOf(S);
   // 心愿达成：只算一次，达成即给奖励并记入年表
   if(S.goal && !S.goalDone){
     const g = goalOf(S.goal);
@@ -2963,7 +3026,7 @@ function choose(ev, i){
   const mzBonus = ((mz.市||0) >= 40 ? 1 : 0) + ((mz.行||0) >= 40 ? 1 : 0);
   const income = 5 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
                + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 3 + nbBonus + mzBonus
-               + staffIncome()
+               + staffIncome() + ((rankInfo(S)||{}).inc || 0)
                - (S.shopLv||1);   // 铺面租金：地方越大交得越多，但升级的进项压得住
   S.money += income;
 
@@ -3054,6 +3117,7 @@ function renderResult(c, branch, before, recovered, checked, income){
       ${verdict}
       <div class="body">${typeof branch.res==='function' ? branch.res(S) : branch.res}</div>
       <div class="amb">${ambient(S)}</div>
+      ${nextHint(S) ? `<div class="amb" style="margin-top:8px;border-left-color:rgba(201,162,39,.5);color:#a99b7f">下一步 · ${nextHint(S)}</div>` : ""}
       <div class="delta">${rows.join('')||'<span>无变化</span>'}</div>
       <div class="choices"><button class="btn primary" id="go">继 续</button></div>
     </div>`;
