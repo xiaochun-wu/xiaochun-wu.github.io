@@ -445,7 +445,7 @@ const EVENTS = [
       { label:'收下他，管饭不给工钱', eff:{ money:-7, network:5, stamina:-4 }, res:'他叫阿石。搬货、跑腿、看铺子，一声不吭。\n你后来才知道他识字——是在他把你写错的账悄悄改对以后。', flag:{ 阿石:true } },
       { label:'赶走，铺子门口不能躺人', eff:{ fame:-3, wit:1 }, res:'他走了，回头看了你一眼。\n那一眼你记了很多年。后来每逢有人在你门口乞讨，你都会想起那双没有鞋的脚。' }
     ] },
-  { id:'e04', t:'媒人上门', ch:'', age:[18,22], cond:s=>s.gender==='f' && !s.flag.已婚 && !s.flag.赘婿,
+  { id:'e04', t:'媒人上门', ch:'', age:[18,26], cond:s=>s.gender==='f' && !s.flag.已婚 && !s.flag.赘婿,
     text:'媒婆带着一对金镯子来，说城东米行东家想娶你，"过了门就不必在外头抛头露面了"。\n她笑得很好看，金镯子却很沉。',
     choices:[
       { label:'婉拒，铺子刚有起色', eff:{ fame:-2, wit:3, stamina:-3 }, res:'"女子抛头露面，成何体统"这话你听了太多遍。你把镯子推回去了。' },
@@ -1457,7 +1457,7 @@ const EVENTS = [
     ] },
 
   /* ---------- 婚育线（男女各一套） ---------- */
-  { id:'w01', t:'媒人上门', ch:'婚嫁', age:[17,27], cond:s=>s.gender==='f' && !s.flag.已婚 && !s.flag.赘婿,
+  { id:'w01', t:'媒人上门', ch:'婚嫁', age:[17,34], cond:s=>s.gender==='f' && !s.flag.已婚 && !s.flag.赘婿,
     text:'媒婆踩着一双新鞋进门，手里捏着三张庚帖。\n城里人都说，西市那位小娘子，生意做得比男人还狠，只是岁月不等人。\n她把帖子摊在柜上：米行的二少爷，绸缎行的族侄，还有一个是府城来的举人。',
     choices:[
       { label:'嫁米行二少爷，聘礼丰厚', eff:{ money:80, fame:6, network:5, stamina:-4 }, res:'聘礼八十两，花轿抬了三条街。他不管账，也不问你的事。\n婚后第一夜，他醉着说：我娶你，是看上你那间铺子。你笑了笑，把灯吹了。', flag:{ 已婚:true, 嫁米行:true } },
@@ -1466,7 +1466,7 @@ const EVENTS = [
         fail:{ eff:{ fame:-8, stamina:-6 }, res:'男家觉得受了辱，闹到里正那里。你赔了脸面，也赔了六两银子的酒水钱。' } },
       { label:'都不嫁，铺子就是我的家', eff:{ fame:8, wit:5, stamina:4 }, res:'你把三张庚帖一封一封退了回去。\n媒婆临走时说：娘子，往后的日子长着呢。你说：我知道。', flag:{ 不嫁:true } }
     ] },
-  { id:'w02', t:'说亲', ch:'婚嫁', age:[18,28], cond:s=>s.gender==='m' && !s.flag.已婚,
+  { id:'w02', t:'说亲', ch:'婚嫁', age:[18,36], cond:s=>s.gender==='m' && !s.flag.已婚,
     text:'族里的叔伯替你张罗着说亲。他们看中的是城东粮行的女儿，嫁妆厚，娘家有关系。\n你自己心里想着的，是铺子对面那个总来买布的姑娘。她家穷，爹是个瘸腿货郎。',
     choices:[
       { label:'娶粮行的女儿，顾全族里的体面', eff:{ money:120, network:10, fame:6, stamina:-5 }, res:'嫁妆一百二十两，抬箱子的队伍走了半条街。\n拜堂那天你偷眼看她，是个好人。只是此后二十年，你们说话像谈生意。', flag:{ 已婚:true, 娶粮行:true } },
@@ -1928,7 +1928,7 @@ const ENDINGS = [
     cond:s=>!!(s.flag.盐商 && s.flag.黑心),
     txt:'抄家那天下着小雨。官差把你的账本一册一册搬上车，说你"通私盐、乱市价"。\n你在牢里数着墙上的水痕，数到第三十七道的时候，听见外面有人在喊你的名字。\n是阿石。他进不来。' },
   { id:'broke', rank:'终', n:'一败涂地', epi:'银子是借来的，命是自己的',
-    cond:s=>s.money<-85,
+    cond:s=>s.money<-110,
     txt:'债主堵在门口，一张一张把借据拍在柜上。\n你把最后一件首饰摘下来，放在桌上。那对金镯子，是当年媒人拿来的那一对。\n你终究还是把它戴回去了，只是换了一种方式。' },
   { id:'royal', rank:'甲', n:'紫禁城里的算盘', epi:'内务府的册子上，有你的名字',
     cond:s=>!!s.flag.皇商候选 && s.money>=350,
@@ -2350,14 +2350,14 @@ const TRADES = [
 /* 一路从学徒做到皇商总理。每个岗位有：等级、类别、月钱、能力门槛、产出系数。
    员工能力靠「考核」涨；能力够就自动往上走一级，够不到就原地。 */
 const POSTS = [
-  { id:'appr',   n:'学徒',     lv:1, cat:'学', pay:2,  req:0,  out:0,  d:'扫地、搬货、听人谈价' },
-  { id:'clerk',  n:'伙计',     lv:2, cat:'营', pay:4,  req:20, out:1,  d:'站柜、招呼客人、记流水' },
-  { id:'acc',    n:'账房',     lv:3, cat:'账', pay:7,  req:36, out:2,  d:'管账、对货、核银' },
-  { id:'mgr',    n:'二掌柜',   lv:4, cat:'管', pay:11, req:50, out:3,  d:'管人、定价、压外帮' },
-  { id:'head',   n:'大掌柜',   lv:5, cat:'管', pay:16, req:62, out:4,  d:'总揽一店，替你出面' },
-  { id:'branch', n:'分号管事', lv:6, cat:'管', pay:22, req:74, out:6,  d:'独当一面，开疆拓土' },
-  { id:'guild',  n:'行会首事', lv:7, cat:'势', pay:30, req:84, out:8,  d:'定行规、压外帮、周旋官面' },
-  { id:'royal',  n:'皇商总理', lv:8, cat:'国', pay:45, req:93, out:12, d:'替朝廷采办，通南北货路' }
+  { id:'appr',   n:'学徒',     lv:1, cat:'学', pay:1,  req:0,  out:1,  d:'扫地、搬货、听人谈价' },
+  { id:'clerk',  n:'伙计',     lv:2, cat:'营', pay:3,  req:20, out:2,  d:'站柜、招呼客人、记流水' },
+  { id:'acc',    n:'账房',     lv:3, cat:'账', pay:6,  req:36, out:3,  d:'管账、对货、核银' },
+  { id:'mgr',    n:'二掌柜',   lv:4, cat:'管', pay:9,  req:50, out:5,  d:'管人、定价、压外帮' },
+  { id:'head',   n:'大掌柜',   lv:5, cat:'管', pay:14, req:62, out:7,  d:'总揽一店，替你出面' },
+  { id:'branch', n:'分号管事', lv:6, cat:'管', pay:18, req:74, out:9,  d:'独当一面，开疆拓土' },
+  { id:'guild',  n:'行会首事', lv:7, cat:'势', pay:24, req:84, out:12, d:'定行规、压外帮、周旋官面' },
+  { id:'royal',  n:'皇商总理', lv:8, cat:'国', pay:34, req:93, out:16, d:'替朝廷采办，通南北货路' }
 ];
 function postOf(id){ return POSTS.find(p=>p.id===id) || POSTS[0]; }
 const SURNAME = ['张','李','王','赵','陈','刘','周','吴','徐','孙','胡','朱','高','何','罗'];
@@ -2666,7 +2666,7 @@ function rollRumor(){
 
 function nextTurn(){
   if(S.stamina<=0) return doEnding('dead');
-  if(S.money<-85) return doEnding('broke');
+  if(S.money<-110) return doEnding('broke');
   if(S.turn>=S.maxTurn) return doEnding();
   rollRumor();
 
@@ -2822,6 +2822,8 @@ function choose(ev, i){
   if(S.turn % 3 === 0 && S.luck !== 50){
     S.luck = clamp(S.luck + (S.luck > 50 ? -1 : 1), 0, 100);
   }
+  // 名声封顶：盛极而衰。到了 95 以上每回合掉 1 点，免得人人满分、结局条件形同虚设
+  if(S.fame >= 95) S.fame = clamp(S.fame - 1, 0, 100);
   // 人事考核：每四回合一次，能力涨、心情动、够格就升职
   if(S.turn % 4 === 0) staffDrill();
 
@@ -2832,7 +2834,7 @@ function choose(ev, i){
   const nbBonus = ((r['左邻']||0) >= 4 ? 1 : 0) + ((r['右邻']||0) >= 4 ? 1 : 0);
   const mz = S.mz || {};
   const mzBonus = ((mz.市||0) >= 40 ? 1 : 0) + ((mz.行||0) >= 40 ? 1 : 0);
-  const income = 4 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
+  const income = 5 + Math.floor((S.wit + S.network) / 18) + Math.floor((S.boost||0) * 0.6)
                + tr.inc + placeOf(S.place).inc + ((S.shopLv||1) - 1) * 3 + nbBonus + mzBonus
                + staffIncome()
                - (S.shopLv||1);   // 铺面租金：地方越大交得越多，但升级的进项压得住
@@ -2931,7 +2933,7 @@ function renderResult(c, branch, before, recovered, checked, income){
   document.getElementById('go').onclick = ()=>{
     sfx.page();
     if(S.stamina<=0) return doEnding('dead');
-    if(S.money<-85) return doEnding('broke');
+    if(S.money<-110) return doEnding('broke');
     if(S.turn>=S.maxTurn) return doEnding();
     nextTurn();
   };
@@ -2955,6 +2957,7 @@ function packHouse(s){
     gen: s.gen || 1,
     origin: s.origin, trade: s.trade, gender: s.gender,
     money: s.money, fame: s.fame, network: s.network, wit: s.wit,
+    shopLv: s.shopLv || 1,
     talents: (s.talents || []).slice(0, 1),
     flags: keep
   };
@@ -2964,6 +2967,8 @@ function beginHouse(h){
   S = newState(h.origin || 'fallen', tals, h.gender || 'm', h.trade || 'silk');
   S.gen = (h.gen || 1) + 1;
   S.history = [];
+  // 铺面降一级继承：招牌是你的，房子得自己重新立
+  S.shopLv = Math.max(1, (h.shopLv || 1) - 1);
   S.money   = Math.min(260, Math.round((h.money || 0) * 0.15) + 20);
   S.fame    = clamp(Math.round((h.fame || 0) * 0.25) + 8, 0, 100);
   S.network = clamp(Math.round((h.network || 0) * 0.20), 0, 100);
