@@ -138,6 +138,18 @@
   .body{font-size:15px;line-height:2.15;color:#cec5b3;letter-spacing:.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:24px;min-height:80px}
   .choices{margin-top:34px;margin-bottom:6px}
   .choices::before{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,var(--line) 25%,var(--line) 75%,transparent);margin:26px 0 4px}
+  .scard{border:1px solid var(--line);border-radius:3px;padding:12px 14px;margin-bottom:9px;background:var(--panel)}
+  .scard.empty{opacity:.55;border-style:dashed}
+  .scard .srow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+  .scard .srow b{font-size:14.5px;font-weight:normal;letter-spacing:2px;color:var(--ink)}
+  .scard .pp{font-size:11.5px;color:var(--gold2);letter-spacing:1px}
+  .scard .srow2{font-size:11.5px;color:var(--faint);line-height:1.8;margin-bottom:8px}
+  .scard .sbar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);margin-bottom:5px}
+  .scard .sbar span{min-width:52px}
+  .scard .sbar i{flex:1;height:4px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden}
+  .scard .sbar em{display:block;height:100%;background:linear-gradient(90deg,#8a6f3a,#c9a227)}
+  .scard .sbar em.low{background:linear-gradient(90deg,#7a3f3a,#c96a5a)}
+  .scard .srow3{font-size:11px;color:var(--faint);margin-top:6px}
   .roster{margin-top:10px;border-top:1px dashed rgba(255,255,255,.07);padding-top:8px}
   .roster summary{font-size:12px;color:var(--gold2);letter-spacing:1px;cursor:pointer;list-style:none}
   .roster summary::-webkit-details-marker{display:none}
@@ -2550,7 +2562,8 @@ function hud(){
       <span class="money">银钱<b>${S.money} 两</b></span>
       <span class="money">商籍<b style="color:#e8c877">${(rankInfo(S)||{}).n||'摊贩'}</b></span>
       <span class="money">铺面<b>${['','一摊','一门面','三间','双铺'][S.shopLv||1]||'一摊'}</b></span>
-      <span class="money">人手<b>${(S.staff||[]).length}/${staffCap()}</b></span>
+      <span class="money" id="staffBtn" style="cursor:pointer;border-bottom:1px dashed rgba(201,162,39,.45)">人手<b>${(S.staff||[]).length}/${staffCap()}</b></span>
+      ${S.jobName ? `<span class="money">契约<b style="color:#c98a6a">${S.jobName} · 剩 ${Math.max(0,(S.jobDue||0)-S.turn)} 回合</b></span>` : ''}
       ${S.goal ? `<span class="money">心愿<b style="color:${S.goalDone?'#8fbf87':'#e8c877'}">${(goalOf(S.goal)||{}).n||''}${S.goalDone?' ✓':''}</b></span>` : ''}
       ${S.boost?`<span class="money">规模<b>+${S.boost}</b></span>`:''}
       ${S.kids.length?`<span class="money">子女<b>${S.kids.length}</b></span>`:''}
@@ -2558,6 +2571,47 @@ function hud(){
     <div class="hud-stats">名<span class="v">${S.fame}</span>力<span class="v">${S.stamina}</span>人<span class="v">${S.network}</span>才<span class="v">${S.wit}</span>运<span class="v">${S.luck}</span></div>
     ${(S.mz && (S.mz.市||S.mz.官||S.mz.行)) ? `<div class="hud-stats" style="opacity:.82">市井<span class="v">${S.mz.市||0}</span>官面<span class="v">${S.mz.官||0}</span>行会<span class="v">${S.mz.行||0}</span></div>` : ''}
   </div>`;
+}
+
+/* ======================= 人事（人物系统 · 独立页面） ======================= */
+function renderStaff(){
+  const list = S.staff || [];
+  const cap = staffCap();
+  const cards = [];
+  list.forEach(m=>{
+    const p = postOf(m.post);
+    const mo = Math.round(m.mo||0), ab = Math.round(m.ab||0);
+    const pct = n=>Math.max(0, Math.min(100, n));
+    cards.push(`
+      <div class="scard">
+        <div class="srow"><b>${m.n}</b><span class="pp">${p.n} · 第 ${p.lv} 级</span></div>
+        <div class="srow2">${p.d}</div>
+        <div class="sbar"><span>能力 ${ab}</span><i><em style="width:${pct(ab)}%"></em></i></div>
+        <div class="sbar"><span>心情 ${mo}</span><i><em class="${mo<25?'low':''}" style="width:${pct(mo)}%"></em></i></div>
+        <div class="srow3">月钱 ${p.pay} 两 · 出活 ${p.out}${mo<25?' · <b style="color:#c98a6a">正在怠工</b>':''}</div>
+      </div>`);
+  });
+  const empty = cap - list.length;
+  if(empty > 0){
+    cards.push(`<div class="scard empty"><div class="srow"><b>还空 ${empty} 个位子</b><span class="pp">未招人</span></div>
+      <div class="srow2">要添人，得等招人的机会找上门——牙人不会天天来。位子数由铺面大小决定。</div></div>`);
+  }
+  const up = RANKS.filter(r=>r.lv>rankOf(S));
+  app.innerHTML = `
+    ${hud()}
+    <div class="scene fade">
+      <div class="kicker">人 事 · 手 底 下</div>
+      <h2>名册</h2>
+      <div class="amb" style="margin-bottom:14px">商籍 ${(rankInfo(S)||{}).n}　位子 ${list.length}/${cap}　每四回合考核一次，能力够了就往上走一级。</div>
+      ${cards.join('')}
+      ${up.length ? `<div class="amb" style="margin-top:14px">再往上：${up.slice(0,2).map(r=>r.n).join('、')}　—— ${up[0].d}</div>` : ''}
+      <button class="btn primary" id="sback" style="margin-top:18px">回 去</button>
+    </div>`;
+  document.getElementById('sback').onclick = ()=>{
+    sfx.page();
+    if(curEvent) renderEvent(curEvent); else renderCover();
+  };
+  window.scrollTo(0,0);
 }
 
 /* ======================= 图鉴（人间册） ======================= */
@@ -2919,6 +2973,8 @@ function renderEvent(ev){
     box.querySelectorAll('.btn').forEach(b=>{
       b.onclick = ()=>choose(ev, +b.dataset.i);
     });
+    const sb0 = document.getElementById('staffBtn');
+    if(sb0) sb0.onclick = ()=>{ sfx.tap(); renderStaff(); };
   });
 }
 
@@ -2963,7 +3019,7 @@ function choose(ev, i){
     success = Math.random()*100 < p;
     if(!success && c.fail) branch = c.fail;
   }
-  applyEff(branch.eff);
+  applyEff(typeof branch.eff === 'function' ? branch.eff(S) : branch.eff);
   if(branch.flag){
     Object.assign(S.flag, branch.flag);
     // 善举自动转成市井口碑，避免「名声三分」卡在 0 起不来
@@ -2978,6 +3034,9 @@ function choose(ev, i){
   // 子女去向：定了就不再改，后面的事件与结局都会认这个标记
   if(branch.trait && S.kids && S.kids[0]) S.kids[0].t = branch.trait;
   if(branch.goal) S.goal = branch.goal;
+  // 契约：due 是「几回合后到期」，q 是这次的货色好坏
+  if(branch.due !== undefined) S.jobDue = S.turn + branch.due;
+  if(branch.q !== undefined) S.jobQ = branch.q;
   // 商籍晋升：等第变了就记一笔
   if(S._rank !== undefined && S._rank !== rankOf(S)){
     const rk = rankInfo(S);
@@ -4297,6 +4356,56 @@ const GOAL_EVENTS = [
 ];
 EVENTS.push(...GOAL_EVENTS);
 
+
+/* ======================= 多回合连锁：官府的单 ======================= */
+/* 接单 → 备货 → 交货。中间隔几回合，期间能出岔子。
+   这是「连续发生的事」，比一次性事件更有戏。 */
+const CHAIN_EVENTS = [
+  { id:'jc1', t:'官府来下单', ch:'支线', age:[24,68], cond:s=>!s.flag.契官 && !s.flag.契官完,
+    text:'衙门户房来了个人，摊开一张单子：要一批货，年底之前交齐。\n"价钱按官价，"他说，"不高，但稳。"\n他的手指在桌上敲了两下，等你开口。',
+    choices:[
+      { label:'接。稳的钱也是钱', eff:{ money:-20, network:4 }, due:3, flag:{ 契官:true }, res:'你按了手印，先垫了二十两定金。\n他走时说：年底，别误。' },
+      { label:'接，但先要三成现银', check:{ stat:'network', dc:46 },
+        eff:{ money:60, network:6 }, due:3, flag:{ 契官:true }, res:'他犹豫了一下，还是批了。\n银子先到，事就好办。',
+        fail:{ eff:{ money:-20, fame:-3 }, due:3, flag:{ 契官:true }, res:'他脸沉了：户房没这个规矩。\n单子还是接了，只是他记住了你这句话。' } },
+      { label:'不接。官面的活，赔进去的是命', eff:{ wit:4, money:5 }, res:'他收起单子，笑了笑：想清楚了？\n你说想清楚了。' }
+    ] },
+
+  { id:'jc2', t:'备货', ch:'支线', age:[24,70], cond:s=>!!s.flag.契官 && !s.flag.契官备 && s.turn>=(s.jobDue||0),
+    text:s=>'离交货还剩不到十天。仓里的货，还差三成。\n县前街的同行这两天都在抢货，价钱一天一个样。\n伙计问你：东家，怎么办。',
+    choices:[
+      { label:'用好货，加价也要备足', eff:{ money:-70, stamina:-5 }, q:3, flag:{ 契官备:true }, due:3, res:'你多花了七十两，把缺口补齐了。\n仓里的货码得整整齐齐，你自己看了两遍。' },
+      { label:'掺一半次货，糊过去', eff:{ money:-25 }, q:1, flag:{ 契官备:true }, due:3, res:'次货压在底下，上面盖一层好的。\n你看着那堆货，心里有点空。' },
+      { label:'加钱请人赶工，自己盯着', eff:{ money:-95, stamina:-10, wit:3 }, q:4, flag:{ 契官备:true }, due:3, res:'你在仓里盯了两夜，眼睛通红。\n伙计也跟着没睡。到第七天，货齐了。' }
+    ] },
+
+  { id:'jc3', t:'交货', ch:'支线', age:[24,72], cond:s=>!!s.flag.契官备 && !s.flag.契官完 && s.turn>=(s.jobDue||0),
+    text:s=>{
+      const q = s.jobQ || 0;
+      if(q >= 3) return '货点完了。户房的人翻了翻，抬头看你一眼：这货，比往年好。\n他把尾银推过来，又多推了一锭。\n"往后有单，先找你。"';
+      if(q === 2) return '货点完了，验货的人点了点头。\n尾银照数付了，不多不少。\n他收起单子时说了一句：还行。';
+      return '验货的人翻到第三箱，脸就沉了。\n他把次货摔在地上，声音很响。\n"这单，你自己拿回去。"';
+    },
+    choices:[
+      { label:'听他的', flag:{ 契官完:true },
+        eff:s=>{
+          const q = s.jobQ || 0;
+          if(q >= 3) return { money:280, fame:14, network:8 };
+          if(q === 2) return { money:190, fame:6 };
+          return { money:80, fame:-10 };
+        },
+        res:s=>{
+          const q = s.jobQ || 0;
+          if(q >= 3) return '这一单，你赚了二百八十两，还得了一句"往后先找你"。\n官面的门，就是这样一点一点推开的。';
+          if(q === 2) return '一百九十两到手。不多，但干净。\n你把账记上，心里没什么波澜。';
+          return '货被退了回去，只给了个成本价。\n这事在县前街传了半个月，往后半年，没人再找你接官单。';
+        } },
+      { label:'当场补货，求他再验一次', check:{ stat:'network', dc:50 },
+        eff:{ money:150, fame:4, network:4 }, flag:{ 契官完:true }, res:'你连夜凑了货，第二天一早就抬到户房门口。\n他验完，什么也没说，把尾银付了。',
+        fail:{ eff:{ money:40, fame:-8 }, flag:{ 契官完:true }, res:'他摆手：不必了。\n尾银只付了一半。你抬着货回去，一路上没人说话。' } }
+    ] }
+];
+EVENTS.push(...CHAIN_EVENTS);
 /* ======================= 关键事件变体 ======================= */
 /* 同一件事，在不同地界／气运／家业下读起来不一样。
    做法：不动原事件，只在外层套一个 text 覆盖层，原值作兜底。 */
