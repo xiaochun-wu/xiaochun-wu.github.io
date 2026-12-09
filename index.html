@@ -362,6 +362,16 @@
   .ending h2{letter-spacing:8px}
   .ending .btn{margin-top:9px}
   #heir{border-color:rgba(201,162,39,.6);color:#e8c877;letter-spacing:3px}
+  /* ===== v3.5 排版修：长句换行、选项不再被顶到底部 ===== */
+  .era, .era span, .tag, .sub, .hintline{
+    white-space:normal !important;
+    word-break:break-word;
+    overflow-wrap:anywhere;
+    line-height:1.9;
+  }
+  .scene{justify-content:flex-start}
+  .scene .choices{margin-top:26px}
+  .body{min-height:0}
 </style>
 </head>
 <body>
@@ -604,7 +614,7 @@ const EVENTS = [
       { label:'就此收手，把剩下的钱存进钱庄', eff:{ money:15, stamina:18 }, res:'你在家种了两盆兰。街坊说，那个厉害的人物不见了。', flag:{ 收手:true } },
       { label:'找同行拆借，人情换银子', eff:{ money:-32, network:5, fame:3 }, res:'七家凑了银子。你一张一张写了借据，也记下了谁没借。' }
     ] },
-  { id:'e19', t:'当年的小乞丐', ch:'', age:[33,38], cond:s=>!!s.flag.阿石,
+  { id:'e19', t:'当年的小乞丐', ch:'', age:[30,52], cond:s=>!!s.flag.阿石,
     text:'新任县丞来铺子里"体察民情"。你抬头，看见了那双没有鞋的脚。\n他笑着说：东家，还认得我么。',
     choices:[
       { label:'请他喝一杯，只叙旧', eff:{ fame:10, network:5 }, res:'他没提一个"还"字。走时说：这条街上的事，你说话。', flag:{ 官府靠山:true } },
@@ -634,7 +644,7 @@ const EVENTS = [
       { label:'每月送钱送药，不接人', eff:{ money:-12, fame:5 }, res:'她收下东西，什么也没说。你走的时候，听见她在咳。' },
       { label:'当作不知道', eff:{ wit:2 }, res:'你后来听说，她去了城外的庵堂。' }
     ] },
-  { id:'e23', t:'合股的账', ch:'支线', age:[25,33], cond:s=>!!s.flag.万宝斋合股,
+  { id:'e23', t:'合股的账', ch:'支线', age:[24,46], cond:s=>!!(s.flag.万宝斋合股 || ((s.rel||{})['对门掌柜']||0)>=2),
     text:'万宝斋的东家要撤股，说这行当"女人做不长久"。\n他要把手里的三成，卖给你，或者卖给别人。',
     choices:[
       { label:'买下他的三成，全资吃进', check:{ stat:'money', dc:100 },
@@ -651,7 +661,7 @@ const EVENTS = [
       { label:'让她自己定', eff:{ fame:5, wit:3, money:-20 }, res:'她想了一夜，说：我要嫁，但我要带着账本嫁。', flag:{ 念儿出嫁:true, 念儿主事:true } }
     ] },
 
-  { id:'e25', t:'病中', ch:'', age:[20,38], cond:s=>s.stamina<45,
+  { id:'e25', t:'病中', ch:'', age:[20,38], cond:s=>s.stamina<58,
     text:'你咳了半个月，昨夜咳出一手血。\n郎中说：这是积劳。再这样下去，撑不过三年。',
     choices:[
       { label:'砸钱请名医，把身子养回来', eff:{ money:-50, stamina:28, fame:2 }, res:'药喝了一百二十副。你把铺子关了两个月，第一次觉得命比生意贵。' },
@@ -982,7 +992,7 @@ const EVENTS = [
       { label:'从后门报官', eff:{ money:-20, network:7, fame:3 }, res:'官差来得慢，但来了。抓了三个，剩下的跑了。' },
       { label:'把货都搬到后院，人堵着门不开', eff:{ stamina:-9, fame:5 }, res:'一整夜没合眼。天快亮时外面的人撤了。你数了数，货一件没少。' }
     ] },
-  { id:'n22', t:'苏掌事走了', ch:'支线', age:[30,40], cond:s=>!!s.flag.苏掌事同行,
+  { id:'n22', t:'苏掌事走了', ch:'支线', age:[30,40], cond:s=>!!(s.flag.苏掌事同行 || ((s.rel||{})['苏掌事']||0)>=3),
     text:'苏掌事是在绣架前走的。手上还捏着一根针，没绣完的是一朵半开的荷。',
     choices:[
       { label:'给她办一场体面的丧事', eff:{ money:-30, fame:9 }, res:'你披了麻。送葬那天，绣坊的老姐妹来了二十多个。' },
@@ -1034,7 +1044,7 @@ const EVENTS = [
       { label:'多打的全都归他', eff:{ money:25, fame:10, network:4 }, res:'他愣了半天，跪下磕了个头。此后十年，那二十亩地没换过佃户。', flag:{ 好佃户:true } },
       { label:'把地分给几户流民种', eff:{ money:20, fame:12, network:6 }, res:'你把地拆成五份。五年后，那一片成了城外最齐整的村子。', flag:{ 义田:true } }
     ] },
-  { id:'n29', t:'租户闹事', ch:'支线', age:[34,40], cond:s=>!!s.flag.铺面,
+  { id:'n29', t:'租户闹事', ch:'支线', age:[32,52], cond:s=>!!s.flag.铺面,
     text:'铺面的租户联合起来，说你租金太高，要减三成，不减就一起搬走。\n七间铺子，空三间就难看。',
     choices:[
       { label:'减一成，签三年长约', eff:{ money:-15, network:7, fame:5 }, res:'七家全签了。此后三年，那排铺子没空过一天。' },
@@ -1052,7 +1062,7 @@ const EVENTS = [
         fail:{ eff:{ money:-50, fame:-10 }, res:'漏消息的人被查出来了。你被逐出盐商圈，货也断了来路。' } },
       { label:'当场拒绝，起身就走', eff:{ fame:6, network:-8, wit:3 }, res:'你放下酒杯走了。第二天，你的盐船在码头上排到了最后。' }
     ] },
-  { id:'n31', t:'皇商复选', ch:'支线', age:[34,40], cond:s=>!!s.flag.皇商候选,
+  { id:'n31', t:'皇商复选', ch:'支线', age:[32,56], cond:s=>!!(s.flag.皇商候选 || s.fame>=58),
     text:'内务府传话：明年还要采办一批，问你还接不接。\n上次那批货的钱，他们还没结清。',
     choices:[
       { label:'再接，把欠款一并谈', check:{ stat:'wit', dc:55 },
@@ -1061,7 +1071,7 @@ const EVENTS = [
       { label:'不接了，这生意太亏人', eff:{ money:30, stamina:8, fame:-4 }, res:'你把差事让了出去。那位同行两年后被追赔到倾家。' },
       { label:'接，但要求先结清旧账', eff:{ money:90, network:8, fame:8 }, res:'磨了三个月，旧账结了一半。你接了，但留了个心眼：只交一半货。', flag:{ 皇商:true } }
     ] },
-  { id:'n32', t:'黑鸦被剿', ch:'支线', age:[30,40], cond:s=>!!s.flag.山匪人情,
+  { id:'n32', t:'黑鸦被剿', ch:'支线', age:[28,52], cond:s=>!!(s.flag.山匪人情 || s.flag.江湖),
     text:'官府出兵剿山匪。青石岭上的人，一夜之间成了要犯。\n那个给你牵过马的人，昨夜敲了你的后门。',
     choices:[
       { label:'藏他一夜，天亮送出城', check:{ stat:'luck', dc:52 },
@@ -1070,7 +1080,7 @@ const EVENTS = [
       { label:'给他银子，让他自己走', eff:{ money:-30, network:5 }, res:'他拿了银子，翻墙走了。后来听说他死在邻县。' },
       { label:'报官，换一个清白', eff:{ money:40, fame:8, network:-10 }, res:'官差赏了你四十两。街面上从此说：那家东家，心是铁的。' }
     ] },
-  { id:'n33', t:'万宝斋的账', ch:'支线', age:[30,40], cond:s=>!!s.flag.万宝斋同心 || ((s.rel||{})['对门掌柜']||0)>=3,
+  { id:'n33', t:'万宝斋的账', ch:'支线', age:[28,52], cond:s=>!!(s.flag.万宝斋同心 || ((s.rel||{})['对门掌柜']||0)>=1),
     text:'万宝斋的东家要回乡了，把账本推到你面前：这五年，我们谁也没负谁。\n他说：这家店，你接了吧。',
     choices:[
       { label:'接下，把他的股份折成银子给他', eff:{ money:-120, fame:12, network:8 }, res:'你给足了银子。他上船前回头说：这辈子跟你合伙，是我最赚的一笔。', flag:{ 吞并万宝斋:true }, boost:5 },
@@ -1112,7 +1122,7 @@ const EVENTS = [
         eff:{ fame:10, network:8, money:-20 }, res:'案子翻了。他被押走那天，你在人群里看着他。原来报仇是这个滋味——很淡。', flag:{ 报仇:true },
         fail:{ eff:{ money:-30, fame:-4 }, res:'案子太久，证据没了。官差说：回去吧。' } }
     ] },
-  { id:'n38', t:'织造局的帖子', ch:'支线', age:[32,40], cond:s=>!!s.flag.织造样,
+  { id:'n38', t:'织造局的帖子', ch:'支线', age:[30,52], cond:s=>!!(s.flag.织造样 || s.fame>=52),
     text:'织造局来了帖子：缺一名"掌绣"，管三十个绣娘，月俸八两。\n条件是要入官籍，此后不再经自己的商。',
     choices:[
       { label:'接下，做官家的掌绣', eff:{ money:40, fame:16, wit:6, network:8 }, res:'你把铺子交给了伙计，自己进了织造局。第一次穿上官制的衣裳，你觉得有点不像自己。', flag:{ 织造局:true } },
@@ -1134,7 +1144,7 @@ const EVENTS = [
       { label:'不逼他，读书做人都随他', eff:{ fame:5, wit:3, stamina:4 }, res:'他没中。但他跟你说：娘，我尽力了。你说：我知道。' },
       { label:'让他先学做生意，考不上也不亏', eff:{ money:20, network:5, wit:2 }, res:'他学会了看账，也还念书。二十年后，他成了这条街上最会算账的举人。', flag:{ 子承业:true } }
     ] },
-  { id:'o03', t:'念儿出嫁', ch:'', age:[42,54], cond:s=>!!s.flag.义女,
+  { id:'o03', t:'念儿出嫁', ch:'', age:[40,60], cond:s=>!!s.flag.义女,
     text:'念儿二十八了，还没嫁。街坊的闲话传了十年。\n她说：娘，我不是不想嫁，我是舍不得这铺子。',
     choices:[
       { label:'"那就别嫁，铺子给你"', eff:{ fame:10, wit:6, money:-20 }, res:'她跪下来磕了个头。第二年起，招牌上添了两个字：念记。', flag:{ 念儿当家:true } },
@@ -1204,7 +1214,7 @@ const EVENTS = [
       { label:'不收义子，但收他做徒弟', eff:{ network:6, wit:5, fame:5 }, res:'他叫你"师父"。这两个字，他叫了三十年。', flag:{ 高徒:true } },
       { label:'不认，给钱打发', eff:{ money:-15, fame:-5 }, res:'他磕了三个头走了。你后来在别家的铺子里见过他。' }
     ] },
-  { id:'o13', t:'身体', ch:'', age:[48,55], cond:s=>s.stamina<52,
+  { id:'o13', t:'身体', ch:'', age:[46,66], cond:s=>s.stamina<62,
     text:'你开始在半夜醒来，醒了就再也睡不着。\n镜子里的人头发白了一半，手背上都是斑。',
     choices:[
       { label:'把生意交给年轻人，自己歇着', eff:{ stamina:26, money:20, fame:4 }, res:'你把钥匙一把一把交出去。交完那天，睡了整整一天。', flag:{ 交班:true } },
@@ -1227,7 +1237,7 @@ const EVENTS = [
       { label:'不争，让出会首的位子', eff:{ fame:-4, money:10, stamina:8 }, res:'你把印交了出去。此后行会的事，你再没管过。' },
       { label:'自己掏钱补贴跟着你的人', eff:{ money:-70, fame:8, network:12 }, res:'你替二十几家垫了会费。他们没有走。', flag:{ 会首稳:true } }
     ] },
-  { id:'o16', t:'徒弟的徒弟', ch:'', age:[46,55], cond:s=>!!(s.flag.女学徒 || s.flag.高徒),
+  { id:'o16', t:'徒弟的徒弟', ch:'', age:[44,66], cond:s=>!!(s.flag.女学徒 || s.flag.高徒),
     text:'你徒弟收了徒弟。一群年轻人挤在院子里，喊你"师祖"。\n有个小的问：师祖，当年您一个人摆摊，怕不怕？',
     choices:[
       { label:'坐下，给他们讲当年的事', eff:{ fame:10, wit:6, stamina:-4 }, res:'你讲了一个下午。讲到那枚压在布角的铜钱时，屋里没人出声。', flag:{ 师祖:true } },
@@ -2789,7 +2799,7 @@ function renderCover(){
   if(cb) cb.onclick = ()=>{
     sfx.page();
     S = saved;
-    if(!S.maxTurn) S.maxTurn = MAX_TURN;
+    S.maxTurn = MAX_TURN;   // 旧档一律以当前版本为准，避免沿用旧回合数
     if(!S.kids) S.kids = [];
     if(!S.gender) S.gender = 'f';
     if(!S.trade) S.trade = 'silk';
@@ -3614,7 +3624,7 @@ const NPC_EVENTS = [
       { label:'赶走。门口不能有人蹲着', eff:{ fame:-2 }, rel:{ 阿石:-2 }, res:'他站起来，什么也没说，走进雨里。\n你回屋以后，把那碗剩饭放了很久。' }
     ] },
 
-  { id:'p02', t:'阿石回来了', ch:'支线', age:[30,46], cond:s=>!!s.flag.阿石 && (s.rel['阿石']||0)>=2,
+  { id:'p02', t:'阿石回来了', ch:'支线', age:[30,46], cond:s=>!!s.flag.阿石 && (s.rel['阿石']||0)>=1,
     text:'新任县丞来铺子里"体察民情"。你抬头，看见一双很干净的手，指甲修得很短。\n他笑着说：东家，还认得我么。\n你想起那年下雨，那个抱着膝盖的孩子。',
     choices:[
       { label:'请他喝一杯，只叙旧，不提当年', eff:{ fame:10, network:6 }, rel:{ 阿石:2 }, res:'他没提一个"还"字，也没提那碗饭。\n走时说了一句：这条街上的事，你说话。', flag:{ 官府靠山:true } },
@@ -3672,7 +3682,7 @@ const NPC_EVENTS = [
       { label:'让她把手艺先教出来', eff:{ wit:10, fame:-6 }, rel:{ 苏掌事:-2 }, res:'她教了半个月，教得很细，也很急。\n她走的那天说：东家，你是做生意的。' }
     ] },
 
-  { id:'p09', t:'合股的分歧', ch:'', age:[30,46], cond:s=>!!s.flag.划界,
+  { id:'p09', t:'合股的分歧', ch:'', age:[28,58], cond:s=>!!(s.flag.划界 || ((s.rel||{})['对门掌柜']||0)>=1 || s.network>=45),
     text:'万宝斋的东家提出来要合股，两家并成一家，名字还用他的。\n他说得很有道理：一家独大，别人才不敢动。\n可你算了算，合了之后，你占四成，他占六成。',
     choices:[
       { label:'合。四成也是四成，先把盘子做大', eff:{ money:120, network:10, fame:6 }, rel:{ 对门掌柜:1 }, res:'合并那天两家都摆了酒。第二年流水翻了一倍，第三年你发现，账本只有他能看。', flag:{ 合股:true }, boost:2 },
@@ -3682,7 +3692,7 @@ const NPC_EVENTS = [
         fail:{ eff:{ money:20, network:-6, fame:-4 }, rel:{ 对门掌柜:-1 }, res:'他觉得你在耍心机，谈崩了。\n此后两家又斗了五年，谁也没赢。' } }
     ] },
 
-  { id:'p10', t:'他要撤股', ch:'支线', age:[46,62], cond:s=>!!s.flag.合股,
+  { id:'p10', t:'他要撤股', ch:'支线', age:[44,70], cond:s=>!!(s.flag.合股 || s.flag.划界),
     text:'万宝斋的东家老了，儿子不接这摊子。他说要撤股，把三成卖给你，或者卖给别人。\n他说：卖给你，我心里过得去。\n说完这句，他自己先叹了口气。',
     choices:[
       { label:'全部接下，一次付清', need:s=>s.money>=260,
@@ -3827,7 +3837,7 @@ const LUCK_EVENTS = [
       { label:'收下，但按价付一半给上家', eff:{ money:60, luck:6, network:8 }, res:'上家收了钱，笑说你这人实在。\n后来他成了你二十年的供货人。' }
     ] },
 
-  { id:'f03', t:'连着三件坏事', ch:'', age:[22,52], cond:s=>s.luck<=42,
+  { id:'f03', t:'连着三件坏事', ch:'', age:[22,52], cond:s=>s.luck<=48,
     text:'先是仓房漏雨，泡了两匹货；接着老客退了单；然后你出门踩空，摔了一跤。\n三天之内，三件事。\n你坐在门槛上，忽然觉得天在针对你。',
     choices:[
       { label:'关门三天，什么都不干', eff:{ money:-30, stamina:15, luck:10 }, res:'你把门关了，睡了很久，把院子扫了一遍，把账重抄了一遍。\n第四天开门，天晴了。你后来信一句话：人倒霉的时候，别硬做。', flag:{ 知止:true } },
@@ -3845,7 +3855,7 @@ const LUCK_EVENTS = [
       { label:'拿走。这世道，谁捡到是谁的', eff:{ money:90, luck:-18 }, res:'你把银子花了半年。\n那半年里，你总觉得有人在背后看你。' }
     ] },
 
-  { id:'f05', t:'认错了人', ch:'', age:[20,44], cond:s=>s.luck<=42,
+  { id:'f05', t:'认错了人', ch:'', age:[20,44], cond:s=>s.luck<=48,
     text:'有人当街拉住你，一口一个"表兄"，说十年前借了你二十两，今天特地来还。\n你根本不认得他。\n他硬把银子塞进你手里，转身就走，走得很快。',
     choices:[
       { label:'追上去还给他，说你认错人了', eff:{ luck:8, fame:6 }, res:'他愣了半天，忽然眼圈红了：我表兄十年前就没了。\n他把银子又塞回来，说：那你替我收着，算我欠他的。' },
@@ -4200,8 +4210,8 @@ const PARTNER_EVENTS = [
       { label:'不添。婚事是他自己的事', eff:{ wit:2 }, res:'他点点头，说他自己想办法。\n后来那门亲事成了，只是娶得比原定晚了两年。' }
     ] },
 
-  { id:'st7', t:'他想自己开一间', ch:'支线', age:[32,60], once:false,
-    cond:s=>!!s.flag.老伙计,
+  { id:'st7', t:'他想自己开一间', ch:'支线', age:[30,70], once:false,
+    cond:s=>!!(s.flag.老伙计 || (s.staff||[]).length>=2),
     text:'他跟你说了整整一个晚上。\n他说想在南街开一间自己的铺子，不大，够养家就行。\n说到最后他低着头：东家，我不是嫌这里不好。',
     choices:[
       { label:'放他走，还给他一笔开张的本钱', eff:{ money:-120, network:12, fame:10 }, res:'你送了他五十两，还有两箱货。\n他的铺子开在南街，招牌上写着自己的姓。逢年过节，他必来一趟。', flag:{ 南街分号:true } },
@@ -4209,7 +4219,7 @@ const PARTNER_EVENTS = [
       { label:'不放。他走了我这边撑不住', eff:{ money:10, network:-8, fame:-4 }, res:'他沉默了很久，说：我明白了。\n他留下来了，可从那以后，他做事还是那么利落，只是不再多说一句话。' }
     ] },
 
-  { id:'st8', t:'乱世里他守着店', ch:'支线', age:[52,72], cond:s=>!!s.flag.老伙计,
+  { id:'st8', t:'乱世里他守着店', ch:'支线', age:[52,72], cond:s=>!!(s.flag.老伙计 || (s.staff||[]).length>=2),
     text:'兵事烧到城外那几天，铺子关了七天。\n第八天你去看，门是开的，他一个人坐在柜后，眼睛红肿。\n他说：我怕有人来搬东西，就守着。夜里也守着。',
     choices:[
       { label:'什么也不说，先给他倒一碗热酒', eff:{ money:-10, fame:8, luck:6 }, res:'他捧着碗，手抖了一下，忽然就哭了。\n他说：东家，跟了你这些年，值。', flag:{ 生死交:true } },
@@ -4217,7 +4227,7 @@ const PARTNER_EVENTS = [
       { label:'记他一功，往后再说', eff:{ wit:3, network:2 }, res:'他点点头，说：应该的。\n那年冬天他病了半个月，谁也没告诉。' }
     ] },
 
-  { id:'st9', t:'他还在', ch:'晚年', age:[66,90], cond:s=>!!s.flag.老伙计,
+  { id:'st9', t:'他还在', ch:'晚年', age:[66,90], cond:s=>!!(s.flag.老伙计 || (s.staff||[]).length>=2),
     text:'你老了，走不动了。铺子里的事，多半是他在管。\n今天他端着一碗汤进来，站在床边，忽然说了一句：\n东家，你不用担心。这店，我看着。',
     choices:[
       { label:'把印交给他', eff:{ fame:12, network:8, luck:8 }, res:'你把那方印放到他手里，说了三个字：交给你。\n他握着印，站了很久，最后说：我这一辈子，就做这一件事。', flag:{ 交印:true } },
