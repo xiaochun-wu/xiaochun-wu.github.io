@@ -2936,9 +2936,14 @@ function pickEvent(){
   // 主线章节最高优先：只要够年龄、没走过，就先推主线，保证有骨架
   const chapter = pool.filter(e=>e.ch==='主线');
   if(chapter.length) return pick(chapter);
+  // 你的营生专属线：选绸缎还是米粮，必须真的不一样
+  const _tr = TRADES.find(t=>t.id===S.trade) || TRADES[0];
+  const _chMap = { silk:'绸缎', emb:'绣坊', grain:'米粮', med:'药行', inn:'茶酒楼' };
+  const tradePool = pool.filter(e=>e.ch === (_chMap[_tr.id] || _tr.title));
+  if(tradePool.length && Math.random() < 0.42) return pick(tradePool);
   // 要事：铺面、人事这类系统事件必须能被看见，否则整套系统等于没做
   const urgent = pool.filter(e=>e.ch==='要事');
-  if(urgent.length && Math.random() < 0.55) return pickWeighted(urgent);
+  if(urgent.length && Math.random() < 0.30) return pickWeighted(urgent);
   // 成了家的人：孩子这条线不该靠撞，给它单开一路
   if((S.flag.已婚 || S.flag.赘婿) && (S.kids||[]).length < 2){
     const kidPool = pool.filter(e=>e.id==='w03' || e.id==='w14');
